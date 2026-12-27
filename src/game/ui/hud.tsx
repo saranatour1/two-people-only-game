@@ -50,6 +50,7 @@ import {
 } from '~/lib/format'
 
 export const card = 'rounded-2xl bg-card text-card-foreground shadow-lg'
+export const slim = 'bg-card text-card-foreground shadow-md'
 const focusRing =
   'focus-visible:outline-3 focus-visible:outline-offset-5 focus-visible:outline-accent'
 
@@ -628,9 +629,43 @@ export function Need({
   )
 }
 
+export function SmallNeed({
+  label,
+  Icon,
+  level,
+  bar = 'w-11.5 max-[22rem]:w-7',
+}: {
+  label: string
+  Icon: Icon
+  level: number
+  bar?: string
+}) {
+  const low = level <= NEED_ALARM_LEVEL
+  return (
+    <div
+      role="meter"
+      aria-label={label}
+      aria-valuenow={Math.round(level)}
+      aria-valuemin={0}
+      aria-valuemax={100}
+      className={cn(
+        'flex items-center gap-1 text-primary',
+        low && 'text-destructive',
+      )}
+    >
+      <Icon className="size-4" />
+      <Bar
+        share={level / 100}
+        className={cn('h-2.5', bar)}
+        color={low ? 'bg-destructive' : undefined}
+      />
+    </div>
+  )
+}
+
 export type You = { look: Look; second: boolean; health: number; food: number }
 
-const PlainHeart: Icon = ({ className }) => (
+export const PlainHeart: Icon = ({ className }) => (
   <HeartIcon className={cn(className, 'fill-current')} />
 )
 
@@ -645,7 +680,6 @@ export function OwnCard({
   you: You
   small?: boolean
 }) {
-  const bar = small ? 'w-14' : 'w-28'
   return (
     <section
       data-over-map
@@ -654,20 +688,31 @@ export function OwnCard({
     >
       <div
         className={cn(
-          card,
-          'grid rounded-r-none',
+          'grid',
           small
-            ? '-mr-3 gap-1 py-1.5 pr-5 pl-2.5'
-            : '-mr-4 gap-2 py-2.5 pr-7 pl-3.5',
+            ? cn(
+                slim,
+                '-mr-5 h-10 content-center gap-0.5 rounded-l-full pr-6.5 pl-3.5',
+              )
+            : cn(card, '-mr-4 gap-2 rounded-r-none py-2.5 pr-7 pl-3.5'),
         )}
       >
-        <Health level={health} bar={bar} />
-        <Need label="Food" Icon={FoodIcon} level={food} bar={bar} />
+        {small ? (
+          <>
+            <SmallNeed label="Health" Icon={PlainHeart} level={health} />
+            <SmallNeed label="Food" Icon={FoodIcon} level={food} />
+          </>
+        ) : (
+          <>
+            <Health level={health} bar="w-28" />
+            <Need label="Food" Icon={FoodIcon} level={food} bar="w-28" />
+          </>
+        )}
       </div>
       <Portrait
         className={cn(
           'z-10',
-          small ? 'size-14' : 'size-21',
+          small ? 'size-11 shadow-md' : 'size-21',
           Math.min(health, food) <= NEED_ALARM_LEVEL
             ? 'bg-destructive'
             : second
@@ -685,7 +730,7 @@ export function WalkKeys({ why }: { why: string | null }) {
   return (
     <div
       className={cn(
-        'absolute bottom-6 left-1/2 z-20 grid w-max -translate-x-1/2 justify-items-center gap-3 rounded-2xl bg-card p-4 text-card-foreground shadow-lg max-sm:bottom-32 touch:top-20 touch:bottom-auto touch:portrait:top-42',
+        'absolute bottom-6 left-1/2 z-20 grid w-max -translate-x-1/2 justify-items-center gap-3 rounded-2xl bg-card p-4 text-card-foreground shadow-lg max-sm:bottom-32 touch:top-20 touch:bottom-auto upright:top-42',
         !why && 'touch:hidden',
       )}
     >
@@ -718,7 +763,7 @@ export function Note({
       role="status"
       data-over-map={text ? '' : undefined}
       className={cn(
-        'absolute top-4 left-1/2 z-30 flex min-h-12 w-max max-w-[max(20rem,calc(100vw-55rem))] -translate-x-1/2 items-center gap-2.5 rounded-2xl bg-foreground px-4.5 py-2.5 leading-snug font-bold text-balance text-background shadow-lg max-xl:top-32 max-sm:top-28 max-sm:max-w-[calc(100vw-2rem)] touch:portrait:top-45 touch:landscape:top-4 touch:landscape:left-82 touch:landscape:max-w-[max(14rem,calc(100vw-33rem))] touch:landscape:translate-x-0',
+        'absolute top-4 left-1/2 z-30 flex min-h-12 w-max max-w-[max(20rem,calc(100vw-55rem))] -translate-x-1/2 items-center gap-2.5 rounded-2xl bg-foreground px-4.5 py-2.5 leading-snug font-bold text-balance text-background shadow-lg max-xl:top-32 max-sm:top-28 max-sm:max-w-[calc(100vw-2rem)] upright:top-38 sideways:top-3 sideways:left-76 sideways:max-w-[max(14rem,calc(100%-27rem))] sideways:translate-x-0',
         !text && 'sr-only',
       )}
     >

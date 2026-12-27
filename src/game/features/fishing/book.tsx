@@ -3,16 +3,20 @@ import {
   TRASH_FOR_CLEANER_RIVER,
   FISH_IDS,
   JUNK_IDS,
+  STRAY_IDS,
   TACKLE,
   TACKLE_IDS,
   TASKS,
   TASK_IDS,
   UNLOCK_IDS,
   WATERS,
+  bitesWellAt,
   kindOf,
   missingFor,
+  outsideAt,
   payFor,
 } from '../../../../convex/lib/fishing'
+import type { Season, Sky } from '../../../../convex/lib/weather'
 import type {
   CatchId,
   Fishing,
@@ -24,6 +28,7 @@ import { Bar } from '../../ui/bar'
 import { BarButton } from '../../ui/bar-button'
 import { Sheet } from '../../ui/sheet'
 import { useAction } from '../../use-action'
+import { useNow } from '../../use-now'
 import { CatchPicture } from './picture'
 import { formatLong, verdictOn } from './words'
 import { formatCount } from '~/lib/format'
@@ -78,9 +83,16 @@ export function Book({
         </ul>
       </section>
       <River trash={trash} />
+      <Outside />
       <h3 className="mb-2 text-lg font-black">Fish</h3>
       <ul className="grid grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))] gap-3">
-        {FISH_IDS.map((id) => (
+        {FISH_IDS.filter((id) => !kindOf(id).stray).map((id) => (
+          <Page key={id} {...{ id, petName, nameOf, tackle }} page={book[id]} />
+        ))}
+      </ul>
+      <h3 className="mt-6 mb-2 text-lg font-black">Not from around here</h3>
+      <ul className="grid grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))] gap-3">
+        {STRAY_IDS.map((id) => (
           <Page key={id} {...{ id, petName, nameOf, tackle }} page={book[id]} />
         ))}
       </ul>
@@ -250,6 +262,34 @@ function River({ trash }: { trash: number }) {
   )
 }
 
+const TIMES: Record<Season | Sky, string> = {
+  spring: 'in spring',
+  summer: 'in summer',
+  autumn: 'in autumn',
+  winter: 'in winter',
+  clear: 'under a clear sky',
+  clouds: 'under clouds',
+  rain: 'in the rain',
+  snow: 'when it snows',
+}
+
+function Outside() {
+  const { season, sky } = outsideAt(useNow())
+  return (
+    <section className="mb-6">
+      <h3 className="mb-2 text-lg font-black">Season and weather</h3>
+      <ul className="grid gap-3 sm:grid-cols-2">
+        {[season, sky].map(({ name, says }) => (
+          <li key={name} className="rounded-xl bg-muted px-3.5 py-3">
+            <h4 className="text-base leading-tight font-black">{name}</h4>
+            <p className="mt-0.5 text-sm leading-snug">{says}</p>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
 function Page({
   id,
   page,
@@ -297,14 +337,22 @@ function Page({
           {!junk && <p className="text-sm">{clueOf(id)}</p>}
         </>
       )}
+      <BitesWell id={id} />
     </li>
   )
 }
 
+const BitesWell = ({ id }: { id: CatchId }) =>
+  bitesWellAt(id, useNow()) && (
+    <p className="mt-1 text-sm font-bold">Bites well now</p>
+  )
+
 function clueOf(id: CatchId) {
-  const { home, night, deep, salmon, old } = kindOf(id)
+  const { home, season, sky, night, deep, salmon, old } = kindOf(id)
   if (old) return 'Bites once every other task is done.'
-  if (home === 'pond') return 'Bites where you may not fish.'
+  const times = [season, sky].flatMap((time) => (time ? [TIMES[time]] : []))
+  const best = times.length ? ` Best ${times.join(' and ')}.` : ''
+  if (home === 'pond') return `Bites where you may not fish.${best}`
   const water = WATERS.find((one) => one.id === home)?.name
   const clues = [
     night && 'at night',
@@ -312,5 +360,5 @@ function clueOf(id: CatchId) {
     water && water.replace('Böhme, ', ''),
     salmon && 'in a clean river',
   ].filter(Boolean)
-  return clues.length ? `Bites ${clues.join(', ')}.` : 'Bites anywhere.'
+  return `Bites ${clues.join(', ') || 'anywhere'}.${best}`
 }

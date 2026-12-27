@@ -7,7 +7,9 @@ import { mutation } from '../lib/functions'
 import { homeView } from '../lib/homeView'
 import { logEvent } from '../lib/house'
 import { stockOf, withStock } from '../lib/kitchen'
+import { withOwnEmpty } from '../lib/sleep'
 import { leftWhenEaten } from '../lib/trash'
+import { patchSleeper } from './sleep'
 import { addTrash } from './trash'
 import { getHousehold, patchHousehold } from '../lib/household'
 import { requireMoney } from '../lib/money'
@@ -38,12 +40,8 @@ const order = mutation({
   args: { drink: v.union(...rules.DRINK_IDS.map((id) => v.literal(id))) },
   handler: async (ctx, { drink }) => {
     const { user, household, name } = await requireHome(ctx, 'drinks')
-    const { spot } = user
-    const { x, z, name: pub, enough } = rules.PUB
-    if (
-      spot?.place !== 'town' ||
-      Math.hypot(spot.x - x, spot.z - z) > rules.REACH
-    )
+    const { name: pub, enough } = rules.PUB
+    if (!rules.isAtCounter(user.spot))
       throw new ConvexError('You are too far from the counter.')
     requireOpen('pub')
     const now = Date.now()
@@ -70,7 +68,12 @@ const order = mutation({
 const drink = mutation({
   args: { drink: v.string() },
   handler: async (ctx, { drink: id }) => {
-    const { user, household } = await requireHome(ctx, 'drinks', 'kitchen')
+    const { user, household } = await requireHome(
+      ctx,
+      'drinks',
+      'kitchen',
+      'sleep',
+    )
     if (!rules.isBottled(id)) throw new ConvexError('You cannot drink that.')
     if (user.spot?.place !== 'flat')
       throw new ConvexError('You are not in the flat.')
@@ -83,11 +86,13 @@ const drink = mutation({
     const left = withStock(kitchen, id, -1)
     await patchHousehold(ctx, household, { kitchen: left })
     const after = rules.afterDrink(drinker, id, now)
-    await setDrinker(
-      ctx,
-      { userId: user._id, householdId: household._id },
-      after,
-    )
+    const who = { userId: user._id, householdId: household._id }
+    await setDrinker(ctx, who, after)
+    const empty = rules.EMPTY_OF[id]
+    if (empty) {
+      const { bag } = household.sleep?.players?.[user._id] ?? {}
+      await patchSleeper(ctx, who, { bag: withOwnEmpty(bag, empty) })
+    }
     await addTrash(
       ctx,
       household._id,

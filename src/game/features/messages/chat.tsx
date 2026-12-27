@@ -74,10 +74,10 @@ export function Chat({
       }}
       className={cn(
         card,
-        'pointer-events-auto w-80 max-w-[calc(100vw-2rem)] touch:w-full touch:max-w-md animate-in overflow-hidden duration-150 fade-in motion-reduce:animate-none',
+        'pointer-events-auto w-80 max-w-[calc(100vw-2rem)] touch:w-full touch:max-w-md animate-in overflow-hidden duration-150 fade-in motion-reduce:animate-none sideways:flex sideways:h-full sideways:flex-col sideways:overscroll-contain',
       )}
     >
-      <div className="flex h-11 items-center bg-primary px-1 text-primary-foreground">
+      <div className="flex h-11 shrink-0 items-center bg-primary px-1 text-primary-foreground sideways:[@media(max-height:11rem)]:hidden">
         <Tabs talk={talk} shortcut="R" className="mr-auto" />
         <button
           type="button"
@@ -101,11 +101,11 @@ export function Chat({
       <div
         key={talk.room}
         tabIndex={0}
-        className="scrolls max-h-[clamp(4rem,calc(100dvh-27.5rem),15rem)] max-lg:max-h-[clamp(4rem,calc(100dvh-30.5rem),15rem)] max-md:max-h-[clamp(4rem,calc(100dvh-33rem),15rem)] touch:max-h-[clamp(4rem,calc(100dvh-30.5rem),15rem)] pt-3 pb-1 focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-ring"
+        className="scrolls max-h-[clamp(4rem,calc(100dvh-27.5rem),15rem)] max-lg:max-h-[clamp(4rem,calc(100dvh-30.5rem),15rem)] max-md:max-h-[clamp(4rem,calc(100dvh-33rem),15rem)] touch:max-h-[clamp(4rem,calc(100dvh-30.5rem),15rem)] sideways:max-h-none sideways:flex-1 sideways:overscroll-contain pt-3 pb-1 focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-ring"
       >
         <Written talk={talk} />
       </div>
-      <div className="p-3">
+      <div className="shrink-0 p-3">
         <Write
           talk={talk}
           shortcut="Enter"

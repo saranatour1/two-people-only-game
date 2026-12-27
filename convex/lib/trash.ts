@@ -1,5 +1,6 @@
 import { v } from 'convex/values'
 import type { Infer } from 'convex/values'
+import { GAME_HOUR } from './clock.ts'
 import { DISHES_COOKED, isCooked } from './cooking.ts'
 import { FOOD, isFood, stockOf } from './kitchen.ts'
 import type { Kitchen } from './kitchen'
@@ -339,6 +340,7 @@ export const home = v.object({
   row: v.optional(v.number()),
   warned: v.optional(v.boolean()),
   said: v.optional(v.object({ text: v.string(), at: v.number() })),
+  boxFrom: v.optional(v.number()),
 })
 export const keeps = v.object({})
 
@@ -403,6 +405,19 @@ export function withPieces(
       pile.push(piece)
   return { ...trash, pile }
 }
+
+export const FREE_BOX_EVERY_MS = 6 * GAME_HOUR
+
+export const hasFreeBox = (
+  trash: Pick<Trash, 'boxFrom'> | null | undefined,
+  now: number,
+) => (trash?.boxFrom ?? 0) <= now
+
+export const withoutFreeBox = (trash: Trash, now: number): Trash | null =>
+  hasFreeBox(trash, now) ? { ...trash, boxFrom: now + FREE_BOX_EVERY_MS } : null
+
+export const withUsedBox = (trash: Trash): Trash | null =>
+  (trash.pile?.length ?? 0) < MAX_PILE ? withPieces(trash, ['cardboard']) : null
 
 export function putInBin(
   trash: Trash,

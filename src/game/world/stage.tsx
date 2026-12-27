@@ -19,6 +19,7 @@ import { allSeats } from '../features'
 import type { Gathered } from '../features/gather'
 import { Scenes, Waits } from '../features/scenes'
 import { fearNow, racingFor } from '../features/bath/pet'
+import { TALLEST_WITH_HAT } from './blob/shape'
 import { spotOf } from '../features/sleepwalk/use-sleepwalker'
 import type { Sleepwalker } from '../features/sleepwalk/use-sleepwalker'
 import { bondNow, hand, useFeels } from '../features/care/hand'
@@ -63,7 +64,7 @@ import { Person, headHeight, preloadPerson } from './person'
 import { nearestFree, isFree } from './path'
 import { serverNow } from '../clock'
 import { Steady } from '../steady'
-import { weatherAt } from './weather'
+import { weatherAt } from '../../../convex/lib/weather'
 import { Pet } from './pet'
 import { petTraits } from './pet-body'
 import { boxBlock } from './pet-places'
@@ -288,6 +289,7 @@ const isAwayInTown = (before: StageProps, after: StageProps) =>
 
 export default memo(function Stage(props: StageProps) {
   const { place, playing, partner, sleepwalker, cat, offer, petHome } = props
+  const touch = useTouch()
   const box = props.flat.floorBox && cat && petTraits(cat.look).box
   const { scenes, blocks } = props.added
   const added = {
@@ -472,6 +474,7 @@ export default memo(function Stage(props: StageProps) {
           <Pin
             element={bubble}
             at={() => [catSpot.x, catSpot.y + catSpot.top, catSpot.z]}
+            besideYou={touch}
           />
         )}
         {isChoosing && (
@@ -502,9 +505,9 @@ export default memo(function Stage(props: StageProps) {
           <p
             role="img"
             aria-label={`${cat.petName} ${says.means}`}
-            className="grid size-11 place-items-center rounded-full bg-card text-card-foreground shadow-md"
+            className="grid size-11 place-items-center rounded-full bg-card text-card-foreground shadow-md touch:size-9"
           >
-            <says.Icon className="size-6" />
+            <says.Icon className="size-6 touch:size-5" />
           </p>
         </div>
       )}
@@ -554,14 +557,18 @@ const PET_WAITS_FOR_CHOICE = { x: -2.3, z: 2.1, turn: 0.75 }
 
 const NO_CAT = { lastReaction: null, hungry: false, bored: false }
 
+const HALF_AS_WIDE_AS_TALL = 0.27
+
 function Pin({
   element,
   at,
   inside = false,
+  besideYou = false,
 }: {
   element: RefObject<HTMLElement | null>
   at: () => [number, number, number]
   inside?: boolean
+  besideYou?: boolean
 }) {
   const point = useRef(new Vector3())
   useFrame(({ camera, size }) => {
@@ -582,6 +589,37 @@ function Pin({
           bottom: top + high,
         },
         boxesOver(),
+        size,
+      )
+      left += way.x
+      top += way.y
+    }
+    if (besideYou) {
+      const { offsetWidth: wide, offsetHeight: high } = element.current
+      const seen = (y: number) => {
+        point.current.set(walker.x, y, walker.z).project(camera)
+        return {
+          x: ((point.current.x + 1) / 2) * size.width,
+          y: ((1 - point.current.y) / 2) * size.height,
+        }
+      }
+      const [head, feet] = [seen(TALLEST_WITH_HAT), seen(0)]
+      const half = (feet.y - head.y) * HALF_AS_WIDE_AS_TALL
+      const way = dodge(
+        {
+          left: left - wide / 2,
+          top: top - high / 2,
+          right: left + wide / 2,
+          bottom: top + high / 2,
+        },
+        [
+          {
+            left: head.x - half,
+            top: head.y,
+            right: head.x + half,
+            bottom: feet.y,
+          },
+        ],
         size,
       )
       left += way.x

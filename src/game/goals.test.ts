@@ -20,6 +20,7 @@ const day: Facts = {
   coming: [],
   atPost: [],
   hasBox: false,
+  hasFreeBox: true,
   wallet: 100,
   noWork: null,
   wish: null,
@@ -169,6 +170,20 @@ test('a box will do instead of a toy', () => {
   assert.equal(nextGoal(bored).opens, 'shop')
   assert.equal(nextGoal({ ...bored, wallet: 0 }).at, 'trash')
   assert.equal(nextGoal({ ...bored, wallet: 0, hasBox: true }).at, 'boxes')
+})
+
+test('nobody is sent to an empty bin for a box', () => {
+  const bored = { ...day, wish: 'play', hasFreeBox: false } as const
+  assert.equal(nextGoal(bored).label, 'Buy a toy')
+  assert.equal(
+    nextGoal({ ...bored, coming: ['wand'] }).label,
+    'Wait for the toy',
+  )
+  const poor = { ...bored, wallet: 0 }
+  assert.equal(nextGoal(poor).label, 'Earn some money')
+  const closed = nextGoal({ ...poor, noWork: 'No work on Sundays' })
+  assert.equal(closed.label, 'Stroke Pixel')
+  assert.equal(closed.why, 'Crinkle ball costs €9. No work on Sundays.')
 })
 
 test('a toy waits by the door until the pet loves it', () => {

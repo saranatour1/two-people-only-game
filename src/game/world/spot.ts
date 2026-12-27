@@ -12,6 +12,8 @@ export type Spot = {
   off?: boolean
   aboard?: boolean
   first?: boolean
+  /** On a phone one tap does this, and a small button beside it opens the rest. */
+  leads?: boolean
   rank?: 1 | -1
   run: () => void
 }

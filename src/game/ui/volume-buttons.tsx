@@ -1,7 +1,8 @@
-import { useId } from 'react'
+import { cn } from 'cn'
+import { useEffect, useId, useRef } from 'react'
 import type { ReactNode } from 'react'
-import { changeVolume, useVolume } from '../audio'
-import { beep } from '../sound'
+import { changeVolume, setVolume, useVolume } from '../audio'
+import { beep, knock } from '../sound'
 import { MinusIcon, PlusIcon, SoundIcon, SoundOffIcon } from './icons'
 
 const STEP = 0.1
@@ -56,5 +57,39 @@ function Step({
     >
       {children}
     </button>
+  )
+}
+
+export function VolumeSlider({ className }: { className?: string }) {
+  const percent = Math.round(useVolume() * 100)
+  const trying = useRef<ReturnType<typeof setTimeout>>(undefined)
+  const tryOut = () => {
+    clearTimeout(trying.current)
+    trying.current = setTimeout(knock, 250)
+  }
+  useEffect(() => () => clearTimeout(trying.current), [])
+  return (
+    <input
+      type="range"
+      aria-label="Volume"
+      min={0}
+      max={100}
+      step={5}
+      value={percent}
+      onChange={({ target }) => setVolume(target.valueAsNumber / 100)}
+      onPointerUp={tryOut}
+      onKeyUp={tryOut}
+      className={cn('h-11 w-full accent-primary', className)}
+    />
+  )
+}
+
+export function VolumeOnPhone() {
+  const Icon = useVolume() > 0 ? SoundIcon : SoundOffIcon
+  return (
+    <div className="hidden min-w-0 flex-1 items-center gap-2.5 touch:flex">
+      <Icon className="size-5.5 shrink-0" />
+      <VolumeSlider className="min-w-0 accent-accent" />
+    </div>
   )
 }

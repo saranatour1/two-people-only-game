@@ -1,7 +1,7 @@
 import { Color, MathUtils, Vector3 } from 'three'
 import { hourAt } from '../../../convex/lib/clock.ts'
 import { serverNow } from '../clock.ts'
-import { weatherAt } from './weather.ts'
+import { weatherAt } from '../../../convex/lib/weather.ts'
 
 const { smoothstep } = MathUtils
 

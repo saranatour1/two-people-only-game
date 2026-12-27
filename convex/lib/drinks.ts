@@ -1,5 +1,6 @@
 import { v } from 'convex/values'
 import type { Infer } from 'convex/values'
+import type { BottleId } from './sleep'
 
 const MINUTE = 60_000
 
@@ -16,6 +17,11 @@ export type BottledId = (typeof BOTTLED)[number]
 export const isBottled = (id: string | null | undefined): id is BottledId =>
   BOTTLED.some((one) => one === id)
 
+export const EMPTY_OF: Readonly<Record<BottledId, BottleId | null>> = {
+  beer: 'beer',
+  wine: null,
+}
+
 export const PUB = {
   name: 'Zum schiefen Eck',
   host: 'Hannes',
@@ -31,6 +37,10 @@ export const MENU: Record<DrinkId, { price: number; blurb: string }> = {
   schnapps: { price: 4, blurb: 'Made of grain, and it tastes like it.' },
 }
 export const REACH = 7
+export const isAtCounter = (
+  spot: { place: string; x: number; z: number } | undefined,
+) =>
+  spot?.place === 'town' && Math.hypot(spot.x - PUB.x, spot.z - PUB.z) <= REACH
 
 export const BEER_MS = 2.5 * MINUTE
 export const ENOUGH = 4

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { GAME_HOUR } from '../../../convex/lib/clock.ts'
-import { weatherAt } from './weather.ts'
+import { GAME_HOUR } from '../lib/clock.ts'
+import { seasonAt, skyAt, weatherAt } from '../lib/weather.ts'
 
 const DECEMBER = Date.UTC(2026, 11, 23)
 const JULY = Date.UTC(2026, 6, 23)
@@ -41,4 +41,33 @@ test('nothing falls out of a clear sky, and nothing changes at once', () => {
     assert.ok(Math.abs(now.rain - last.rain) < 0.2)
     last = now
   }
+})
+
+test('the seasons follow the real calendar, and only winter is cold', () => {
+  const seasons = Array.from({ length: 12 }, (_, month) =>
+    seasonAt(Date.UTC(2027, month, 15)),
+  )
+  assert.deepEqual(seasons, [
+    ...['winter', 'winter', 'spring', 'spring', 'spring', 'summer'],
+    ...['summer', 'summer', 'autumn', 'autumn', 'autumn', 'winter'],
+  ])
+  seasons.forEach((season, month) =>
+    assert.equal(
+      weatherAt(Date.UTC(2027, month, 15)).cold,
+      season === 'winter',
+    ),
+  )
+})
+
+test('every sky of a season comes by within a day', () => {
+  const skies = (from: number) =>
+    [
+      ...new Set(
+        Array.from({ length: 24 * 12 }, (_, index) =>
+          skyAt(from + index * GAME_HOUR),
+        ),
+      ),
+    ].sort()
+  assert.deepEqual(skies(DECEMBER), ['clear', 'clouds', 'snow'])
+  assert.deepEqual(skies(JULY), ['clear', 'clouds', 'rain'])
 })

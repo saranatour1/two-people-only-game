@@ -7,18 +7,21 @@ import {
   kindOf,
   newsOf,
   payFor,
+  priceOf,
 } from '../../../../convex/lib/fishing'
 import type { Fishing, TackleId } from '../../../../convex/lib/fishing'
+import { PUB } from '../../../../convex/lib/drinks'
 import { BarButton } from '../../ui/bar-button'
 import { card } from '../../ui/hud'
 import { Key } from '../../ui/key'
 import { LANDED_WITHIN_M, lying, paceOf } from './line'
 import { hold, letGo, newsNow, own, pause, watch } from './own'
 import { CatchPicture } from './picture'
+import { formatMoney } from '~/lib/format'
 import { MISSED, formatLong, formatWeight, hintFor, verdictOn } from './words'
 
 const bar =
-  'absolute bottom-5 left-1/2 z-20 w-[min(27rem,calc(100vw-2rem))] -translate-x-1/2 max-md:bottom-28'
+  'absolute bottom-5 left-1/2 z-20 w-[min(27rem,calc(100vw-2rem))] -translate-x-1/2 max-md:bottom-28 touch:bottom-3 sideways:right-3 sideways:left-auto sideways:max-h-[calc(100%-1.5rem)] sideways:w-[min(26rem,50%)] sideways:translate-x-0 sideways:overflow-y-auto'
 
 const isElsewhere = (target: EventTarget | null) =>
   target instanceof Element &&
@@ -57,6 +60,7 @@ export function Panel({
   hasRoomForBox,
   warning,
   task,
+  outside,
   onDone,
   onStop,
 }: {
@@ -67,6 +71,7 @@ export function Panel({
   hasRoomForBox: boolean
   warning: string | null
   task: string | null
+  outside: string
   onDone: (keep: boolean) => void
   onStop: () => void
 }) {
@@ -82,7 +87,7 @@ export function Panel({
   return (
     <Reel
       says={miss ? MISSED[miss] : hintFor(phase, paceOf(own.line))}
-      {...{ warning, task }}
+      {...{ warning, task, outside }}
       onStop={onStop}
     />
   )
@@ -92,8 +97,12 @@ function Reel({
   says,
   warning,
   task,
+  outside,
   onStop,
-}: Pick<Parameters<typeof Panel>[0], 'warning' | 'task' | 'onStop'> & {
+}: Pick<
+  Parameters<typeof Panel>[0],
+  'warning' | 'task' | 'outside' | 'onStop'
+> & {
   says: string
 }) {
   const { phase } = own.line
@@ -222,8 +231,11 @@ function Reel({
           {label}
         </button>
       </div>
-      {task && phase.is === 'ready' && !warning && (
-        <p className="text-sm font-semibold">{task}</p>
+      {phase.is === 'ready' && !warning && (
+        <>
+          <p className="text-sm">{outside}</p>
+          {task && <p className="text-sm font-semibold">{task}</p>}
+        </>
       )}
     </section>
   )
@@ -239,7 +251,10 @@ function Landed({
   hasRoomForBox,
   caught,
   onDone,
-}: Omit<Parameters<typeof Panel>[0], 'onStop' | 'warning' | 'task'> & {
+}: Omit<
+  Parameters<typeof Panel>[0],
+  'onStop' | 'warning' | 'task' | 'outside'
+> & {
   caught: NonNullable<typeof own.line.caught>
 }) {
   const since = useRef(performance.now())
@@ -268,7 +283,7 @@ function Landed({
       <div className="flex items-center gap-4">
         <CatchPicture
           id={kind}
-          className="w-32 shrink-0 rounded-xl bg-white p-1.5 max-sm:w-24"
+          className="w-32 shrink-0 rounded-xl bg-white p-1.5 max-sm:w-24 sideways:w-24"
         />
         <div className="grid min-w-0 gap-0.5">
           {news && !junk && (
@@ -284,9 +299,11 @@ function Landed({
           </p>
         </div>
       </div>
-      {!canKeep && !junk && !old && (
+      {!junk && !old && (
         <p className="text-sm">
-          The bucket is full. Serve one to {petName} at home.
+          {canKeep
+            ? `Feed it to ${petName}, cook it, or sell it to ${PUB.host} at the pub for ${formatMoney(priceOf(caught))}.`
+            : `The bucket is full. Serve one to ${petName} at home, or sell some to ${PUB.host} at the pub.`}
         </p>
       )}
       <div className="flex flex-wrap gap-3">
@@ -294,7 +311,7 @@ function Landed({
           <>
             <BarButton strong onClick={() => onDone(true)}>
               <Key>Space</Key>
-              {isBox ? 'Take it home' : `Keep it for ${petName}`}
+              {isBox ? 'Take it home' : 'Keep it'}
             </BarButton>
             <BarButton onClick={() => onDone(false)}>
               <Key>Q</Key>

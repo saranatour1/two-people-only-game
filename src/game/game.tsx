@@ -898,7 +898,7 @@ export function Game() {
               : `${ROOMS[place]}. Walk with W, A, S, D or the arrow keys, use things with E, put them down with Q.`
           : TITLE
       }
-      className="relative h-dvh overflow-hidden bg-[#232625] text-foreground outline-none"
+      className="relative h-full text-foreground outline-none"
     >
       <SceneBoundary>
         <Suspense
@@ -1109,6 +1109,7 @@ export function Game() {
             inHand={added.inHand}
             tricks={added.tricks}
             beckon={beckon}
+            work={added.work}
             chatOpen={chat?.isOpen ?? false}
             onMap={home && canLeave ? toggleMap : null}
             onPhone={home && onPhone}
@@ -1318,14 +1319,14 @@ export function Game() {
       )}
       <div
         className={cn(
-          'pointer-events-none absolute left-4 z-10 grid justify-items-start gap-4 max-lg:bottom-18 touch:right-3 touch:bottom-3 touch:left-3 touch:z-30',
+          'pointer-events-none absolute left-4 z-10 grid justify-items-start gap-4 max-lg:bottom-18 touch:right-3 touch:bottom-3 touch:left-3 touch:z-30 sideways:top-3 sideways:right-auto sideways:w-75 sideways:grid-rows-1',
           overTown ? 'bottom-11' : 'bottom-5',
           chat?.isOpen && 'max-md:bottom-28 max-md:z-30',
         )}
       >
         {isOutdated && !covered && !dressing && (
           <Button
-            className="pointer-events-auto h-11 px-4 touch:fixed touch:top-45 touch:right-3"
+            className="pointer-events-auto h-11 px-4 touch:fixed touch:top-[calc(7.5rem+env(safe-area-inset-top))] touch:right-[calc(0.75rem+env(safe-area-inset-right))]"
             onClick={() => window.location.reload()}
           >
             Load the new version

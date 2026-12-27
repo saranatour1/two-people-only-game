@@ -2,6 +2,7 @@ import { useMutation } from 'convex/react'
 import { lazy, useEffect, useRef, useState } from 'react'
 import { api } from '~/lib/api'
 import {
+  EMPTY_OF,
   PUB,
   drunkOf,
   feels,
@@ -10,7 +11,7 @@ import {
   levelOf,
   soberIn,
 } from '../../../../convex/lib/drinks'
-import type { DrinkId } from '../../../../convex/lib/drinks'
+import type { BottledId, DrinkId } from '../../../../convex/lib/drinks'
 import { closedNow, opensAgain } from '../../../../convex/lib/hours'
 import { serverNow } from '../../clock'
 import { BeerIcon } from '../../ui/icons'
@@ -35,6 +36,7 @@ const Bar = onDemand(async () => (await import('./sheet')).Bar)
 const Town = lazy(() => import('./scene'))
 
 const NOTICE_MS = 6_000
+const IN_YOUR_BAG = 'The empty bottle is in your bag for the machine.'
 const SIPS = 3
 const SIP_MS = 1_100
 const MINUTE = 60_000
@@ -95,9 +97,9 @@ export function useDrinks(game: FeatureGame | null): Additions | null {
     drinking.current = false
     setBusy(false)
   }
-  const tellOf = (id: DrinkId, before: number) => {
+  const tellOf = (id: DrinkId, before: number, more = '') => {
     if (before >= 1) hiccup()
-    const said = feels(before + (id === 'beer' ? 1 : 2))
+    const said = `${feels(before + (id === 'beer' ? 1 : 2))}${more}`
     const isAtTable = latest.current?.seat?.group === GROUP
     setTold(isAtTable && isFridayBeer(serverNow()) ? `Prost! ${said}` : said)
   }
@@ -113,7 +115,7 @@ export function useDrinks(game: FeatureGame | null): Additions | null {
     })
 
   const bottle = thingIn(carrying)
-  const drinkUp = (id: DrinkId) =>
+  const drinkUp = (id: BottledId) =>
     once(async () => {
       if (hadEnough(mine, serverNow()))
         return setTold('You have had enough. Wait a few minutes.')
@@ -121,7 +123,7 @@ export function useDrinks(game: FeatureGame | null): Additions | null {
       if (!(await sip()) || thingIn(latest.current?.carrying) !== id) return
       if (!(await run(() => drink({ drink: id })))) return
       latest.current?.carry(null)
-      tellOf(id, before)
+      tellOf(id, before, EMPTY_OF[id] ? ` ${IN_YOUR_BAG}` : '')
     })
 
   const openBar = () => {
@@ -132,6 +134,8 @@ export function useDrinks(game: FeatureGame | null): Additions | null {
   if (free && place === 'town')
     spots.push({
       id: 'pub',
+      group: 'pub',
+      name: PUB.name,
       ...COUNTER,
       y: 1.7,
       reach: 1.9,

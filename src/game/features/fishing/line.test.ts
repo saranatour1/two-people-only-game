@@ -2,12 +2,15 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { WATERS } from '../../../../convex/lib/fishing.ts'
 import type { Catch, TackleId } from '../../../../convex/lib/fishing.ts'
+import { skyAt } from '../../../../convex/lib/weather.ts'
+import type { Sky } from '../../../../convex/lib/weather.ts'
 import { again, goOn, isNibble, newLine, press, release } from './line.ts'
 import type { Line } from './line.ts'
 
 const FRAME = 1 / 60
 const [place] = WATERS
-const thrown = (now = 1_000_000) => ({
+const JULY = Date.UTC(2026, 6, 23)
+const thrown = (now = JULY) => ({
   by: 'anna',
   water: place.id,
   place,
@@ -26,11 +29,12 @@ function hooked(
   random = () => 0.5,
   tackle: Array<TackleId> = [],
   late = 0,
+  at = JULY,
 ) {
   const line = newLine(tackle)
   press(line)
   until(line, () => line.phase.is === 'swing' && line.phase.power > 0.8)
-  release(line, thrown(), random)
+  release(line, thrown(at), random)
   line.caught = caught
   until(line, () => line.phase.is === 'bite')
   if (late) goOn(line, late)
@@ -71,7 +75,7 @@ test('something bites within a quarter of a minute, after a warning or two', () 
   for (let round = 0; round < 200; round++) {
     const line = newLine()
     press(line)
-    release(line, thrown(round), Math.random)
+    release(line, thrown(JULY + round), Math.random)
     assert.ok(until(line, () => line.phase.is === 'bite') < 15)
     for (const at of line.nibbles) assert.ok(at + 1 < line.bites)
   }
@@ -160,7 +164,7 @@ test('with worms something bites sooner, and still not at once', () => {
   for (let round = 0; round < 200; round++) {
     const line = newLine(['worms'])
     press(line)
-    release(line, thrown(round), Math.random)
+    release(line, thrown(JULY + round), Math.random)
     assert.ok(line.bites >= 1.7 && line.bites <= 6)
     for (const at of line.nibbles) assert.ok(at > 0 && at + 1 < line.bites)
   }
@@ -222,4 +226,41 @@ test('a circle hook holds longer on a loose line', () => {
     return until(line, () => line.phase.is !== 'fight')
   }
   assert.ok(loose(['hook']) > loose([]) + 1.5)
+})
+
+const JANUARY = Date.UTC(2027, 0, 23)
+const APRIL = Date.UTC(2027, 3, 23)
+const waits = (from: number, sky: Sky) => {
+  let [sum, count] = [0, 0]
+  for (let at = from; count < 200; at += 60_000) {
+    if (skyAt(at) !== sky) continue
+    const line = newLine()
+    press(line)
+    release(line, thrown(at), () => count / 200)
+    sum += line.bites
+    count++
+  }
+  return sum / count
+}
+
+test('something bites sooner in spring and in the rain, and later in winter', () => {
+  const summer = waits(JULY, 'clear')
+  assert.ok(waits(APRIL, 'clear') < summer - 1)
+  assert.ok(waits(JULY, 'rain') < summer - 1)
+  assert.ok(waits(JANUARY, 'clear') > summer + 0.5)
+  assert.ok(waits(APRIL, 'rain') > 3.5)
+})
+
+test('fish pull harder in summer than in winter, and can be landed in both', () => {
+  const pike = { kind: 'pike', cm: 90 } as const
+  const time = (at: number) => {
+    let sum = 0
+    for (let round = 0; round < 20; round++) {
+      const line = hooked(pike, () => round / 20, [], 0.8, at)
+      sum += play(line)
+      assert.equal(line.phase.is, 'landed')
+    }
+    return sum / 20
+  }
+  assert.ok(time(JULY) > time(JANUARY) + 1)
 })

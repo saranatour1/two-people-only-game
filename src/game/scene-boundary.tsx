@@ -17,7 +17,8 @@ export class SceneBoundary extends Component<
   }
   render() {
     const { error, waits } = this.state
-    if (!error) return this.props.children
+    if (!error)
+      return <div className="under-notches">{this.props.children}</div>
     if (waits) return <Loading />
     return (
       <div className="grid h-full place-content-center justify-items-center gap-4 p-6 text-center">

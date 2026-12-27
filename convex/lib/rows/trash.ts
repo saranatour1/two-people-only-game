@@ -13,5 +13,6 @@ export const trash = {
     rightInARow: v.optional(v.number()),
     isWarned: v.optional(v.boolean()),
   },
+  freeBox: { nextAt: v.number() },
   news: { text: v.string(), happenedAt: v.number() },
 }

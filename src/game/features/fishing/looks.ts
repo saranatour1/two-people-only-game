@@ -185,7 +185,8 @@ export type JunkId =
   | 'trolley'
   | 'tyre'
   | 'umbrella'
-export type FishId = Exclude<CatchId, JunkId>
+export type StrayId = 'lobster' | 'octopus' | 'shrimp'
+export type FishId = Exclude<CatchId, JunkId | StrayId>
 export const LOOKS: Record<FishId, FishLook> = {
   roach: COUSIN,
   rudd: {

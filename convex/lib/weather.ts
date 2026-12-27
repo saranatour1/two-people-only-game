@@ -1,7 +1,11 @@
-import { MathUtils } from 'three'
-import { GAME_HOUR } from '../../../convex/lib/clock.ts'
+import { GAME_HOUR } from './clock.ts'
 
-const { lerp, smoothstep } = MathUtils
+const lerp = (from: number, to: number, share: number) =>
+  from + (to - from) * share
+const smoothstep = (value: number, from: number, to: number) => {
+  const share = Math.min(1, Math.max(0, (value - from) / (to - from)))
+  return share * share * (3 - 2 * share)
+}
 
 const WEATHER_LASTS_MS = 3 * GAME_HOUR
 const CHANGE = GAME_HOUR
@@ -53,4 +57,17 @@ export function weatherAt(at: number): Weather {
     cold,
     bare: LEAFLESS.includes(month),
   }
+}
+
+export type Season = 'spring' | 'summer' | 'autumn' | 'winter'
+const SEASONS_FROM_DECEMBER = ['winter', 'spring', 'summer', 'autumn'] as const
+export const seasonAt = (at: number): Season =>
+  SEASONS_FROM_DECEMBER[Math.floor(((new Date(at).getUTCMonth() + 1) % 12) / 3)]
+
+export type Sky = 'clear' | 'clouds' | 'rain' | 'snow'
+export function skyAt(at: number): Sky {
+  const { clouds, rain, snow } = weatherAt(at)
+  if (rain > 0.1) return 'rain'
+  if (snow > 0.1) return 'snow'
+  return clouds > 0.5 ? 'clouds' : 'clear'
 }
