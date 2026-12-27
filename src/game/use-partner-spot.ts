@@ -42,7 +42,11 @@ export function usePartnerSpot(
     }
   }, [convex, followers, isWatching, delayOf, onServerStep])
   useEffect(() => {
-    if (isWatching) return () => followers.hear([])
+    if (!isWatching) return
+    return () => {
+      relayed.current = { at: 0, heardAt: -Infinity }
+      followers.hear([])
+    }
   }, [followers, isWatching])
   const hearStep = useCallback(
     (step: Step) => {

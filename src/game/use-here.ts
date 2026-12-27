@@ -3,6 +3,7 @@ import { useEffect, useRef } from 'react'
 import { api } from '~/lib/api'
 import { CHECK_IN_LASTS_MS } from '../../convex/lib/checkIn'
 import { setServerTime } from './clock'
+import { isCutShort } from './cut-short'
 import { useCallWhileClosing } from './use-call-while-closing'
 
 const CHECK_IN_WHEN_LEFT_MS = 2 * 60_000
@@ -15,7 +16,11 @@ export const sayGoodbye = async () => {
   await goodbye?.()
 }
 
-export function useHere(householdId: string | undefined, isOnline: boolean) {
+export function useHere(
+  householdId: string | undefined,
+  onlineUntil: number | null,
+  onOtherLeft: () => void,
+) {
   const checkIn = useMutation(api.presence.checkIn)
   const callWhileClosing = useCallWhileClosing()
   const again = useRef<(() => void) | null>(null)
@@ -90,9 +95,16 @@ export function useHere(householdId: string | undefined, isOnline: boolean) {
     }
   }, [householdId, callWhileClosing, checkIn])
 
-  const wasOnline = useRef(false)
+  const wasUntil = useRef<number | null>(null)
   useEffect(() => {
-    if (wasOnline.current && !isOnline) again.current?.()
-    wasOnline.current = isOnline
-  }, [isOnline])
+    const hasToSayAgain = isCutShort(
+      wasUntil.current,
+      onlineUntil,
+      document.hidden,
+    )
+    wasUntil.current = onlineUntil
+    if (!hasToSayAgain) return
+    again.current?.()
+    if (!document.hidden) onOtherLeft()
+  }, [onlineUntil, onOtherLeft])
 }
