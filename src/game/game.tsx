@@ -79,6 +79,7 @@ import { SofaIcon } from './features/anger/icons'
 import { PawIcon } from './features/walkies/icons'
 import { spotOf, useSleepwalkers } from './features/sleepwalk/use-sleepwalker'
 import { OUTSIDE } from './features/offices/places'
+import { ENTRANCE as BOWLING } from './features/bowling/places'
 import { ENTRANCE as MUSEUM } from './features/museum/places'
 import { ENTRANCE } from './features/store/places'
 import { useDoing } from './use-doing'
@@ -1342,6 +1343,7 @@ const DOORS_ON_MAP: Record<Place, { x: number; z: number } | null> = {
   store: ENTRANCE,
   'permit-office': OUTSIDE.permit,
   'work-office': OUTSIDE.work,
+  bowling: BOWLING,
   museum: MUSEUM,
   'museum-up': MUSEUM,
   'museum-top': MUSEUM,
@@ -1355,6 +1357,7 @@ const ROOMS = {
   store: 'The supermarket',
   'permit-office': 'The Ausländerbehörde',
   'work-office': 'The Agentur für Arbeit',
+  bowling: 'The bowling alley',
   museum: 'The Spielmuseum',
   'museum-up': 'The Spielmuseum, upstairs',
   'museum-top': 'The Spielmuseum, in the yellow box',

@@ -12,6 +12,7 @@ const ECHOES: Partial<Record<Place, number>> = {
   'permit-office': 0.25,
   'work-office': 0.25,
   store: 0.18,
+  bowling: 0.3,
   museum: 0.15,
 }
 

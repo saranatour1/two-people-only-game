@@ -42,6 +42,7 @@ const PLACES = [
   'store',
   'permit-office',
   'work-office',
+  'bowling',
   ...FLOORS,
 ] as const
 

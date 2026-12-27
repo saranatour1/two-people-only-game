@@ -22,6 +22,7 @@ import type { Parts } from './wall'
 import { SHOPS as DONER } from '../../../convex/lib/doner'
 import { PRACTICE } from '../../../convex/lib/insurance'
 import { POST_OFFICE as POST } from '../../../convex/lib/post'
+import { ENTRANCE as BOWLING } from '../features/bowling/places'
 import { REGISTRY_FRONT as REGISTRY } from '../features/family/places'
 import { WORK_DOOR } from '../features/offices/places'
 import { WINDOW as GRANDMA } from '../features/people/grandma'
@@ -128,6 +129,7 @@ const WALLS_IN_USE: ReadonlyArray<Taken> = [
     up: 0,
     top: 3.4,
   })),
+  { at: [BOWLING.x, BOWLING.z], half: 3.2, up: 0, top: 4.3 },
   { at: [POST.x, POST.z], half: 2.4, up: 0, top: 3.6 },
   { at: [-90.8, -152.2], half: 1.7, up: 0, top: 3 },
 ]

@@ -12,12 +12,14 @@ export type Place =
   | 'store'
   | 'permit-office'
   | 'work-office'
+  | 'bowling'
   | Floor
 export const DRAWN_BY_FEATURES: ReadonlyArray<Place> = [
   'visit',
   'store',
   'permit-office',
   'work-office',
+  'bowling',
   ...FLOORS,
 ]
 export const CAMERA_FROM_TARGET = { x: 3.9, y: 4.1, z: 5.4 } as const

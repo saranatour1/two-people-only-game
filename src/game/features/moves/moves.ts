@@ -70,6 +70,7 @@ export const MOVES = {
   'hug-under': { clip: 'Idle', pose: 'hugUnder', loops: true },
   crossed: { clip: 'Idle', pose: 'crossed', loops: true },
   windup: { clip: 'Idle', pose: 'windup', loops: true },
+  'bowl-aim': { clip: 'Idle', loops: true },
   throw: { clip: 'Idle', pose: 'throw', loops: true },
   shoot: { clip: 'Idle', pose: 'shoot', loops: true },
   dress: { clip: 'Idle', loops: true },

@@ -12,6 +12,7 @@ const INDOORS = [
   'store',
   'permit-office',
   'work-office',
+  'bowling',
   'museum',
   'museum-up',
   'museum-top',
