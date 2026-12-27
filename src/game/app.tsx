@@ -17,8 +17,12 @@ export function App() {
       }}
     >
       <CurrentProvider>
-        <div className="inside-notches h-dvh overflow-hidden bg-[#232625]">
-          <Game />
+        <div className="swipes-bar-away">
+          <div className="h-dvh sideways:fixed sideways:inset-x-0 sideways:top-0">
+            <div className="inside-notches h-full overflow-hidden bg-[#232625]">
+              <Game />
+            </div>
+          </div>
         </div>
       </CurrentProvider>
     </ConvexAuthProvider>

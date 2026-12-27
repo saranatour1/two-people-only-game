@@ -120,6 +120,33 @@
   }
 }
 
+/*
+ * Browsers only put their address bar away when the page scrolls. On its side
+ * a phone gets a page taller than the screen, with the game fixed in front of
+ * it, so one swipe up does that and moves nothing else. Once the bar is gone,
+ * the game no longer scrolls the page, so a thumb cannot bring it back.
+ */
+@variant sideways {
+  .swipes-bar-away {
+    height: calc(100lvh + 4rem);
+  }
+  .swipes-bar-away > * {
+    container-type: size;
+  }
+  @container (height > calc(100lvh - 2px)) {
+    .swipes-bar-away > * > * {
+      touch-action: none;
+    }
+  }
+  .swipes-bar-away dialog {
+    overscroll-behavior: contain;
+  }
+  html:has(.swipes-bar-away) {
+    overscroll-behavior: none;
+    background: #232625;
+  }
+}
+
 .shouting {
   animation: shouting 0.12s linear 14 alternate;
 }
