@@ -250,7 +250,7 @@ Three döner shops in town. You order at the counter, watch it being carved, and
 Beer, wine and schnapps, and what they do to the way you walk.
 
 - **Two ways to buy.** The supermarket sells beer and wine from the crates by the back wall, and they land in the fridge. The pub "Zum schiefen Eck", in the street next to the house, pours one glass at a time at the counter.
-- **To drink at home**, take a bottle out of the fridge and press E, standing or on a seat.
+- **To drink at home**, take a bottle out of the fridge and press E, standing or on a seat. The empty beer bottle goes into your own bag for the machine, see Sleep, even when the bag is full. There is no Pfand on wine, so that bottle is Altglas. `EMPTY_OF` says which is which.
 - **How drunk somebody is** comes from what they had and when, stored on the household and computed in `convex/lib/drinks.ts`. Nothing runs in the background. Two and a half minutes wear off one beer, and wine or schnapps count twice.
 - **Slow and wobbly**: `sway.ts` has every number. Your own browser slows you down and leads you off your way in `step` of `walker.ts`. Both browsers draw the sway of the body, from the same stored drinks.
 - **Reduced motion** keeps you slow, without any swaying, tilting or straying.

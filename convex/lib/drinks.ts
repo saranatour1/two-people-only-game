@@ -1,5 +1,6 @@
 import { v } from 'convex/values'
 import type { Infer } from 'convex/values'
+import type { BottleId } from './sleep'
 
 const MINUTE = 60_000
 
@@ -15,6 +16,11 @@ const BOTTLED = ['beer', 'wine'] as const
 export type BottledId = (typeof BOTTLED)[number]
 export const isBottled = (id: string | null | undefined): id is BottledId =>
   BOTTLED.some((one) => one === id)
+
+export const EMPTY_OF: Readonly<Record<BottledId, BottleId | null>> = {
+  beer: 'beer',
+  wine: null,
+}
 
 export const PUB = {
   name: 'Zum schiefen Eck',

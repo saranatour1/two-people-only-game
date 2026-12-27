@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import {
   BEER_MS,
+  EMPTY_OF,
   ENOUGH,
   afterDrink,
   canDrive,
@@ -11,6 +12,18 @@ import {
   soberIn,
 } from '../lib/drinks.ts'
 import type { Drinker } from '../lib/drinks.ts'
+import { FOOD } from '../lib/kitchen.ts'
+import {
+  BOTTLES,
+  MAX_BAG,
+  cashIn,
+  count,
+  intoBag,
+  withOwnEmpty,
+  worth,
+} from '../lib/sleep.ts'
+import type { Bag } from '../lib/sleep.ts'
+import { LEFT_BY_FOOD, PIECES } from '../lib/trash.ts'
 
 const NOW = 1_800_000_000_000
 const beers = (count: number) =>
@@ -48,4 +61,36 @@ test('a clock that is behind does not make anyone more drunk', () => {
 test('nobody drives after a beer until most of it is gone', () => {
   assert.ok(!canDrive(beers(1), NOW))
   assert.ok(canDrive(beers(1), NOW + 0.6 * BEER_MS))
+})
+
+test('a beer from the fridge leaves one bottle for the machine', () => {
+  let bag: Bag | undefined
+  for (let beer = 0; beer < FOOD.beer.pack; beer++)
+    bag = withOwnEmpty(bag, EMPTY_OF.beer!)
+  assert.deepEqual(bag, { beer: FOOD.beer.pack })
+  const { cents, left } = cashIn(bag, {
+    change: undefined,
+    paid: undefined,
+    now: NOW,
+  })
+  assert.equal(cents, FOOD.beer.pack * BOTTLES.beer.cents)
+  assert.equal(count(left), 0)
+})
+
+test('nobody earns money by drinking', () => {
+  const pack = { beer: FOOD.beer.pack }
+  assert.ok(worth(pack) < FOOD.beer.price * 100)
+})
+
+test('your own bottle fits in a full bag, and other people’s still do not', () => {
+  const full = withOwnEmpty({ can: MAX_BAG }, 'beer')
+  assert.deepEqual(full, { can: MAX_BAG, beer: 1 })
+  assert.deepEqual(intoBag(full, ['can']), full)
+})
+
+test('a bottle goes in the bag or in the trash, never both', () => {
+  assert.equal(EMPTY_OF.wine, null)
+  assert.equal(PIECES[LEFT_BY_FOOD.wine!.pack!].bin, 'glass')
+  const { scrap, pack } = LEFT_BY_FOOD.beer!
+  assert.deepEqual([scrap, pack], ['cap', undefined])
 })

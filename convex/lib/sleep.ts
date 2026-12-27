@@ -187,6 +187,9 @@ export function intoBag(
   return next
 }
 
+export const withOwnEmpty = (bag: Bag | undefined, bottle: BottleId): Bag =>
+  intoBag(bag, [bottle], Infinity)
+
 export function cashIn(
   bag: Bag | undefined,
   {
