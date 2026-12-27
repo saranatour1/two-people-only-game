@@ -190,7 +190,7 @@ export function TownMap({
       ...{ id, name, look, second, at },
       says: isTheirPark
         ? 'In Heide Park'
-        : whereIs({ doing, online: true, spot: place && { place } }, null, now),
+        : whereIs({ doing, online: true, place, spot: null }, null, now),
       now: () => {
         const live = spot && playerNow(id)
         return live ? [live.x, live.z] : (at ?? [0, 0])
