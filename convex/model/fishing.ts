@@ -1,7 +1,8 @@
 import { ConvexError, v } from 'convex/values'
 import { rememberDeed } from './favourite'
-import { requireHome } from '../lib/access'
+import { requireHome, requireOpen } from '../lib/access'
 import { FULL_LEVEL, MAX_BOXES, needLevel } from '../lib/catalog'
+import { PUB, isAtCounter } from '../lib/drinks'
 import * as rules from '../lib/fishing'
 import { mutation } from '../lib/functions'
 import { homeView } from '../lib/homeView'
@@ -452,6 +453,36 @@ const fillet = mutation({
   },
 })
 
+const sell = mutation({
+  args: { fish: v.array(rules.caughtValidator) },
+  handler: async (ctx, { fish }) => {
+    const { user, household, name } = await requireHome(ctx, 'fishing')
+    if (!isAtCounter(user.spot))
+      throw new ConvexError('You are too far from the counter.')
+    requireOpen('pub')
+    const { fishing = {}, wallet } = household
+    const sale = rules.sellFrom(fishing.bucket ?? [], fish)
+    if (!sale || !fish.length) throw new ConvexError('Your partner was faster.')
+    const { left, pays } = sale
+    await patchHousehold(ctx, household, {
+      fishing: { ...fishing, bucket: left },
+      wallet: wallet + pays,
+    })
+    const [{ kind }] = fish
+    const what =
+      fish.length > 1 || !rules.isCatch(kind)
+        ? `${fish.length} fish`
+        : `a ${rules.kindOf(kind).name.toLowerCase()}`
+    await logEvent(
+      ctx,
+      household._id,
+      `${name} sold ${what} to ${PUB.host} for €${pays}. It is on the menu tonight.`,
+      { kind: 'fishing', by: user._id, money: pays },
+    )
+    return pays
+  },
+})
+
 export const view = homeView(({ fishing }) => ({
   book: fishing?.book ?? {},
   bucket: fishing?.bucket ?? [],
@@ -460,4 +491,13 @@ export const view = homeView(({ fishing }) => ({
   tasks: fishing?.tasks ?? [],
 }))
 
-export const fishingApi = { land, check, takeTest, report, buy, serve, fillet }
+export const fishingApi = {
+  land,
+  check,
+  takeTest,
+  report,
+  buy,
+  serve,
+  fillet,
+  sell,
+}

@@ -3,6 +3,7 @@ import { lazy, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { api } from '~/lib/api'
 import { isHere } from '../../../../convex/lib/arrivals'
 import { MAX_BOXES } from '../../../../convex/lib/catalog'
+import { PUB } from '../../../../convex/lib/drinks'
 import {
   TASKS,
   TASK_IDS,
@@ -15,6 +16,7 @@ import {
   isCatch,
   onlyLastTaskLeft,
   kindOf,
+  priceOf,
   trashIn,
   wardenAt,
 } from '../../../../convex/lib/fishing'
@@ -24,6 +26,7 @@ import type {
   Water,
   WaterId,
 } from '../../../../convex/lib/fishing'
+import { isOpenAt } from '../../../../convex/lib/hours'
 import { isFull } from '../../spots'
 import { serverNow } from '../../clock'
 import { FishIcon } from '../../ui/icons'
@@ -34,6 +37,7 @@ import { SHARED_PLACES, FLAT, beside } from '../../world/levels'
 import type { Spot } from '../../world/spot'
 import { board, mover, standAt, useRide, walker } from '../../world/walker'
 import { serve as kneel } from '../care/helping'
+import { COUNTER as PUB_COUNTER } from '../drinks/places'
 import { handsFree } from '../feature'
 import type { Additions, FeatureGame } from '../feature'
 import { SINK_AT } from '../kitchen/places'
@@ -47,8 +51,9 @@ import { BLOCKS, arrivalAt, middleOf } from './places'
 import { isFishing, moveFor } from './rod'
 import type { Angler } from './scene'
 import { click, snap, whoosh } from './sounds'
-import { formatLong, verdictOn } from './words'
+import { HOST_SAYS, formatLong, verdictOn } from './words'
 import { onDemand } from '../../ui/on-demand'
+import { formatMoney } from '~/lib/format'
 
 const Book = onDemand(async () => (await import('./book')).Book)
 const Licence = onDemand(async () => (await import('./licence')).Licence)
@@ -86,6 +91,7 @@ export function useFishing(game: FeatureGame | null): Additions | null {
   const land = useMutation(api.fishing.land)
   const serve = useMutation(api.fishing.serve)
   const fillet = useMutation(api.fishing.fillet)
+  const sell = useMutation(api.fishing.sell)
   const inSheet = useAction()
   const takeTest = useMutation(api.fishing.takeTest)
   const report = useMutation(api.fishing.report)
@@ -315,6 +321,38 @@ export function useFishing(game: FeatureGame | null): Additions | null {
         },
       })
     })
+
+  if (isFree && place === 'town' && !game.seat && isOpenAt('pub', now)) {
+    const fish = bucket.flatMap(({ kind, cm }) =>
+      isCatch(kind) ? [{ kind, cm }] : [],
+    )
+    const offer = (id: string, what: string, sold: typeof fish) => {
+      const price = sold.reduce((sum, one) => sum + priceOf(one), 0)
+      spots.push({
+        ...PUB_COUNTER,
+        id: `fish-sell-${id}`,
+        group: 'pub',
+        name: PUB.name,
+        y: 1.7,
+        reach: 1.9,
+        label: `Sell ${what} for ${formatMoney(price)}`,
+        run: () =>
+          void run(async () => {
+            const paid = await sell({ fish: sold })
+            const says = HOST_SAYS[Math.floor(Math.random() * HOST_SAYS.length)]
+            setTold(`${PUB.host}: “${says}” That is ${formatMoney(paid)}.`)
+          }),
+      })
+    }
+    if (fish.length > 1) offer('all', `all ${fish.length} fish`, fish)
+    fish.forEach((one, index) =>
+      offer(
+        `${index}`,
+        `the ${kindOf(one.kind).name.toLowerCase()}, ${formatLong(one.cm)},`,
+        [one],
+      ),
+    )
+  }
 
   const anglers: Array<Angler> = [
     ...(isOut

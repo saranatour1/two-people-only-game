@@ -31,6 +31,10 @@ export const MENU: Record<DrinkId, { price: number; blurb: string }> = {
   schnapps: { price: 4, blurb: 'Made of grain, and it tastes like it.' },
 }
 export const REACH = 7
+export const isAtCounter = (
+  spot: { place: string; x: number; z: number } | undefined,
+) =>
+  spot?.place === 'town' && Math.hypot(spot.x - PUB.x, spot.z - PUB.z) <= REACH
 
 export const BEER_MS = 2.5 * MINUTE
 export const ENOUGH = 4

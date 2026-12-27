@@ -1161,6 +1161,20 @@ export function filletsOf(fish: Catch) {
   } as const
 }
 
+const PRICE = { least: 2, perRootOfKilo: 2.5 }
+const RARITY = { usual: 4, least: 0.6, most: 3 }
+export function priceOf(fish: Catch) {
+  const { often } = kindOf(fish.kind)
+  const rare = Math.min(
+    RARITY.most,
+    Math.max(RARITY.least, Math.sqrt(RARITY.usual / often)),
+  )
+  const kilos = gramsOf(fish) / 1_000
+  return Math.round(
+    (PRICE.least + PRICE.perRootOfKilo * Math.sqrt(kilos)) * rare,
+  )
+}
+
 export const verdictValidator = v.union(
   v.literal('loved'),
   v.literal('ate'),
@@ -1176,7 +1190,7 @@ const pageValidator = v.object({
 })
 export type Page = Infer<typeof pageValidator>
 
-const caughtValidator = v.object({ kind: v.string(), cm: v.number() })
+export const caughtValidator = v.object({ kind: v.string(), cm: v.number() })
 export const home = v.object({
   book: v.optional(v.record(v.string(), pageValidator)),
   bucket: v.optional(v.array(caughtValidator)),
@@ -1537,6 +1551,19 @@ export function unlockTackle(fishing: Fishing) {
   )
   if (!unlocked.length) return { fishing, unlocked }
   return { fishing: { ...fishing, tackle: [...tackle, ...unlocked] }, unlocked }
+}
+
+type Bucket = NonNullable<Fishing['bucket']>
+export function sellFrom(bucket: Bucket, sold: Bucket) {
+  const left = [...bucket]
+  let pays = 0
+  for (const { kind, cm } of sold) {
+    const index = left.findIndex((one) => one.kind === kind && one.cm === cm)
+    if (index < 0 || !isCatch(kind)) return null
+    left.splice(index, 1)
+    pays += priceOf({ kind, cm })
+  }
+  return { left, pays }
 }
 
 type Has = ReadonlyArray<TackleId>
