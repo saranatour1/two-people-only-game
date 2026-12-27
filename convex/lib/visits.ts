@@ -27,7 +27,7 @@ export const home = v.object({
         userId: v.id('users'),
         householdId: v.id('households'),
         flat: v.number(),
-        at: v.optional(v.number()),
+        at: v.number(),
       }),
     ),
   ),

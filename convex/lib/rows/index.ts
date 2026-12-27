@@ -22,7 +22,6 @@ import { inventory } from './inventory.ts'
 import { kitchen } from './kitchen.ts'
 import { lastReaction } from './lastReaction.ts'
 import { learned } from './learned.ts'
-import { mat } from './mat.ts'
 import { milestones } from './milestones.ts'
 import { museum } from './museum.ts'
 import { needs } from './needs.ts'
@@ -70,7 +69,6 @@ export const ROWS = {
   kitchen,
   lastReaction,
   learned,
-  mat,
   milestones,
   museum,
   needs,

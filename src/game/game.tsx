@@ -294,17 +294,17 @@ export function Game() {
     second: otherOutfit === 1,
   }
   const partnerDoing = doingOf(partner?._id)
-  const partnerHere =
+  const partnerSeen =
     partner?.online &&
     !partner.shift &&
     !isGone(partnerDoing.state) &&
     (partnerDoing.state === 'jail') ===
-      (partnerSpot?.place === 'jail' && behindBars(partnerSpot)) &&
-    !(
-      partnerSpot?.place === 'visit' && visits?.partnerIn !== visits?.mine?.flat
-    )
+      (partnerSpot?.place === 'jail' && behindBars(partnerSpot))
       ? partnerSpot
       : null
+  const isPartnerNextDoor =
+    partnerSeen?.place === 'visit' && visits?.partnerIn !== visits?.mine?.flat
+  const partnerHere = isPartnerNextDoor ? null : partnerSeen
   const onBunk = partnerDoing.state === 'jail' && !partner?.online
   const inBed =
     partner &&
@@ -342,6 +342,12 @@ export function Game() {
         : null
   const partnerInTown =
     !inBed && partnerHere?.place === 'town' ? partnerHere : null
+  const partnerDoor =
+    partnerSeen &&
+    partnerDoing.state === 'free' &&
+    !['flat', 'jail'].includes(partnerSeen.place)
+      ? DOORS_ON_MAP[partnerSeen.place]
+      : null
   const takenId = partnerInRoom && seatAt(allSeats(), place, partnerInRoom)?.id
   useEffect(() => {
     if (outfit && seat && seat.id === takenId) getUp()
@@ -469,6 +475,7 @@ export function Game() {
         look: partnerLook,
         online: partner.online,
         doing: partnerDoing,
+        place: partnerSeen?.place ?? null,
         spot: partnerHere,
         now: partnerNow,
       }
@@ -1014,6 +1021,7 @@ export function Game() {
           {...home}
           from={mapFrom}
           partnerSpot={partnerInTown}
+          partnerDoor={partnerDoor}
           players={players}
           playerNow={followers.now}
           doors={DOORS_ON_MAP}

@@ -19,6 +19,7 @@ export type Partner = {
   look: Look
   online: boolean
   doing: State
+  place: Place | null
   spot: {
     place: Place
     x: number

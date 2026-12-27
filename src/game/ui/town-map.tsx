@@ -48,6 +48,7 @@ const PARK_LOOK: MapPoint = [PARK.middle.x, 0, PARK.middle.z]
 const NEAREST_M = 2
 const BEHIND_M = 1.2
 const FIRST_SHOWN = 3
+const BESIDE_M = 12
 const HOME_DOORS = new Set<Place>(['flat', 'visit', 'stairs', 'jail'])
 const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
@@ -95,6 +96,7 @@ export function TownMap({
   house,
   from,
   partnerSpot,
+  partnerDoor,
   players,
   playerNow,
   doors,
@@ -109,6 +111,7 @@ export function TownMap({
   house: House
   from: { x: number; z: number } | null
   partnerSpot: { x: number; z: number } | null
+  partnerDoor: { x: number; z: number } | null
   players: ReadonlyArray<Player> | undefined
   playerNow: (id: string) => Spot | null
   doors: Record<Place, { x: number; z: number } | null>
@@ -175,7 +178,10 @@ export function TownMap({
     const { x, z } = token.current ?? from ?? walker
     return [x, 1, z] as const
   }
-  const partnerAt = partner?.shift ? jobAt(partner.shift) : partnerSpot
+  const partnerInside = partner?.shift ? jobAt(partner.shift) : partnerDoor
+  const partnerAt = partnerInside
+    ? { x: partnerInside.x + BESIDE_M, z: partnerInside.z }
+    : partnerSpot
 
   const isInPark = !from && inPark(walker)
   const someone = (player: Player): Someone => {
@@ -190,7 +196,7 @@ export function TownMap({
       ...{ id, name, look, second, at },
       says: isTheirPark
         ? 'In Heide Park'
-        : whereIs({ doing, online: true, spot: place && { place } }, null, now),
+        : whereIs({ doing, online: true, place, spot: null }, null, now),
       now: () => {
         const live = spot && playerNow(id)
         return live ? [live.x, live.z] : (at ?? [0, 0])
@@ -351,7 +357,7 @@ export function TownMap({
             look={partner.look}
             second={house.players[0]?._id !== partner._id}
             partner
-            at={() => [partnerAt.x + (partner.shift ? 4 : 0), 1, partnerAt.z]}
+            at={() => [partnerAt.x, 1, partnerAt.z]}
           />
         )}
         <Token
