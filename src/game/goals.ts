@@ -37,6 +37,7 @@ export type Facts = {
   coming: ReadonlyArray<string>
   atPost: ReadonlyArray<string>
   hasBox: boolean
+  hasFreeBox: boolean
   wallet: number
   noWork: string | null
   wish: WishKind | null
@@ -310,15 +311,8 @@ const hasEaten = ({ learned }: Facts) =>
 const named = ({ name }: { name: string }) =>
   name.startsWith('Dr.') ? name : name[0].toLowerCase() + name.slice(1)
 
-function play({
-  petName,
-  learned,
-  where,
-  coming,
-  hasBox,
-  atPost,
-  wallet,
-}: Facts): Goal {
+function play(facts: Facts): Goal {
+  const { petName, learned, where, coming, atPost, wallet, noWork } = facts
   const about = 'play'
   const wish = `${petName} wants to play.`
   const mine = TOYS.filter(({ id }) => where(id))
@@ -338,7 +332,7 @@ function play({
       why: `${wish} ${IT_IS.door}`,
       at: `parcel-${mine[0].id}`,
     }
-  if (hasBox)
+  if (facts.hasBox)
     return {
       label: 'Get the empty box',
       about,
@@ -352,14 +346,31 @@ function play({
       why: `${wish} It is at the post office.`,
       opens: 'map',
     }
-  return TOYS[0].price <= wallet && !TOYS.some(({ id }) => coming.includes(id))
-    ? {
-        label: 'Buy a toy',
-        about,
-        why: `${wish} Use the computer, or click here.`,
-        whyOnTouch: `${wish} Use the computer, or tap here.`,
-        opens: 'shop',
-        at: 'computer',
-      }
-    : { label: 'Take a box out of the trash', about, why: wish, at: 'trash' }
+  const isComing = TOYS.some(({ id }) => coming.includes(id))
+  if (TOYS[0].price <= wallet && !isComing)
+    return {
+      label: 'Buy a toy',
+      about,
+      why: `${wish} Use the computer, or click here.`,
+      whyOnTouch: `${wish} Use the computer, or tap here.`,
+      opens: 'shop',
+      at: 'computer',
+    }
+  if (facts.hasFreeBox)
+    return {
+      label: 'Take a box out of the trash',
+      about,
+      why: wish,
+      at: 'trash',
+    }
+  if (isComing)
+    return {
+      label: 'Wait for the toy',
+      about,
+      why: `It comes to your front door. Stroke ${petName} until then.`,
+    }
+  const why = `${TOYS[0].name} costs €${TOYS[0].price}.`
+  return noWork
+    ? stroke(facts, `${why} ${noWork}.`)
+    : { label: 'Earn some money', about: 'money', why, opens: 'map' }
 }

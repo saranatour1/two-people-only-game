@@ -6,6 +6,7 @@ import {
   BIN_IDS,
   BINS,
   CHECK_AFTER_MS,
+  FREE_BOX_EVERY_MS,
   LEFT_BY_FOOD,
   LEFT_OF_PET_FOOD,
   MAX_FINE,
@@ -15,6 +16,7 @@ import {
   RIGHT_IN_A_ROW_TO_MOVE_HIM,
   wholePile,
   afterInspection,
+  hasFreeBox,
   isNear,
   isRight,
   leftWhenEaten,
@@ -24,6 +26,8 @@ import {
   putInBin,
   takenOutOfBin,
   withPieces,
+  withUsedBox,
+  withoutFreeBox,
 } from '../lib/trash.ts'
 import type { Trash } from '../lib/trash.ts'
 
@@ -85,6 +89,44 @@ test('scraps go on one heap, and a full pile takes nothing more', () => {
   assert.deepEqual(two.pile, ['peelings', 'tin', 'tin'])
   const full = withPieces({}, Array(MAX_PILE + 3).fill('tin'))
   assert.equal(full.pile?.length, MAX_PILE)
+})
+
+test('a home always finds its first free box, and the next one hours later', () => {
+  assert.ok(hasFreeBox(undefined, now))
+  assert.ok(hasFreeBox({}, now))
+  const { boxFrom } = withoutFreeBox({}, now)!
+  assert.equal(boxFrom, now + FREE_BOX_EVERY_MS)
+  assert.ok(!hasFreeBox({ boxFrom }, boxFrom! - 1))
+  assert.ok(hasFreeBox({ boxFrom }, boxFrom!))
+  assert.ok(hasFreeBox(trashForBrowser({}), now))
+  assert.ok(!hasFreeBox(trashForBrowser({ boxFrom }), now))
+})
+
+test('two people at the bin get one free box, and waiting saves up none', () => {
+  const first = withoutFreeBox({ pile: ['tin'] }, now)!
+  assert.deepEqual(first.pile, ['tin'])
+  assert.equal(withoutFreeBox(first, now), null)
+  const later = now + 100 * FREE_BOX_EVERY_MS
+  const second = withoutFreeBox(first, later)!
+  assert.equal(withoutFreeBox(second, later), null)
+})
+
+test('sorting and Herr Brammer do not bring the next free box closer', () => {
+  const boxFrom = now + FREE_BOX_EVERY_MS
+  const start: Trash = { pile: ['pizza', 'jar'], boxFrom }
+  const wrong = putInBin(start, 'pizza', 'paper', now)!.trash
+  const back = takenOutOfBin(wrong, { piece: 'pizza', bin: 'paper' })!
+  const right = putInBin(wrong, 'jar', 'glass', now)!.trash
+  for (const trash of [wrong, back, right, afterInspection(right).trash])
+    assert.equal(trash.boxFrom, boxFrom)
+})
+
+test('the box of the pet is Papier, and waits while the pile is full', () => {
+  const trash = withUsedBox({ pile: ['tin'] })!
+  assert.deepEqual(trash.pile, ['tin', 'cardboard'])
+  assert.ok(putInBin(trash, 'cardboard', 'paper', now)!.right)
+  assert.deepEqual(withUsedBox({})!.pile, ['cardboard'])
+  assert.equal(withUsedBox({ pile: Array(MAX_PILE).fill('tin') }), null)
 })
 
 test('an older page gets nothing that it cannot draw, and makes up nothing', () => {

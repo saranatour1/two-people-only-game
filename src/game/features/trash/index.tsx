@@ -3,7 +3,7 @@ import { PIECES, PIECE_IDS } from '../../../../convex/lib/trash'
 import type { PieceId } from '../../../../convex/lib/trash'
 import type { Feature } from '../feature'
 import { TrashIcon } from '../../ui/icons'
-import { CRATE, PIECE, useTrash } from './use-trash'
+import { CRATE, PIECE, TO_THE_KITCHEN, useTrash } from './use-trash'
 import { capital } from '~/lib/format'
 
 const Body = lazy(async () => {
@@ -29,7 +29,7 @@ const single = (id: PieceId) => ({
   name: capital(PIECES[id].name),
   hint: TO_THE_BINS,
   Icon: TrashIcon,
-  putBack: 'Put it back',
+  putBack: TO_THE_KITCHEN,
   width: WIDTHS[id] ?? 0.2,
   Body: () => <Body id={id} />,
 })

@@ -499,6 +499,7 @@ trash.mistake.bin is status in activities trash.mistake
 trash.sorting.checkAt is endsAt in activities trash.sorting, spread
 trash.sorting.rightInARow is amount in levels trash.sorting.rightInARow, spread
 trash.sorting.isWarned is status in activities trash.sorting, flag, spread
+trash.freeBox.nextAt is endsAt in activities trash.freeBox
 trash.news.text is text in notes trash.news
 trash.news.happenedAt is writtenAt in notes trash.news
 trouble.now.code is name in activities trouble.now, spread

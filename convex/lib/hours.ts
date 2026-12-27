@@ -48,6 +48,8 @@ const short = new Intl.DateTimeFormat('en-GB', {
   timeZone: 'UTC',
 })
 
+export const timeAt = (at: number) => time.format(gameDate(at))
+
 export function closedNow(
   id: OpensId,
   now: number,
@@ -58,7 +60,7 @@ export function closedNow(
   const opens = opensNext(id, now)
   const day =
     opens - now > GAME_DAY ? `${weekday.format(gameDate(opens))}, ` : ''
-  return `${what} until ${day}${time.format(gameDate(opens))}`
+  return `${what} until ${day}${timeAt(opens)}`
 }
 
 export function opensAgain(

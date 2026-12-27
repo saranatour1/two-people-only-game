@@ -6,6 +6,7 @@ import { washAt } from '../../convex/lib/bath'
 import { findItem } from '../../convex/lib/catalog'
 import { msUntilHungry } from '../../convex/lib/doner'
 import { waitingIn } from '../../convex/lib/post'
+import { hasFreeBox } from '../../convex/lib/trash'
 import { isOpenAt, isWorthATrip, noWork } from '../../convex/lib/hours'
 import type { PetPlace } from '../../convex/lib/pet'
 import { handsFree } from './features/feature'
@@ -47,6 +48,7 @@ export function useGoal(
   const post = useHome('post', householdId)
   const care = useHome('care', householdId)
   const bath = useHome('bath', householdId)
+  const trash = useHome('trash', householdId)
   const visits = useHome('visits', householdId)
   const [hasRung, setHasRung] = useState(
     () => localStorage.getItem(HAS_RUNG_KEY) !== null,
@@ -87,6 +89,7 @@ export function useGoal(
     coming: house.deliveries.map(({ itemId }) => itemId),
     atPost: isOpenAt('post', now) ? waitingIn(post) : [],
     hasBox: house.boxes > 0,
+    hasFreeBox: hasFreeBox(trash, now),
     wallet: house.wallet,
     noWork: noWork(now),
     wish: tonight.wish && tonight.wish.from <= now ? tonight.wish.kind : null,

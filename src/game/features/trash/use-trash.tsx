@@ -34,6 +34,7 @@ const BIN_REACH = 1.4
 
 export const PIECE = 'piece-'
 export const CRATE = 'crate-'
+export const TO_THE_KITCHEN = 'Put it in the trash'
 function holds(carrying: string | null | undefined) {
   for (const prefix of [PIECE, CRATE]) {
     const id = carrying?.startsWith(prefix) && carrying.slice(prefix.length)
@@ -116,7 +117,7 @@ export function useTrash(game: FeatureGame | null): Additions | null {
     spots.push({
       ...SHARED_PLACES.trash,
       id: 'put-back',
-      label: 'Put it back',
+      label: mine.all ? 'Put it back' : TO_THE_KITCHEN,
       run: () => game.carry(null),
     })
   if (place === 'town' && free)
