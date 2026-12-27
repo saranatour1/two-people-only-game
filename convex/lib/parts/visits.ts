@@ -21,7 +21,6 @@ export const visits = definePart<Visits, typeof rows>({
       neighbourFlat: rang.flat,
       happenedAt: rang.at,
     },
-    toNeighbours: undefined,
   }),
   fromRows: ({
     knockByNeighbours: [knock],
