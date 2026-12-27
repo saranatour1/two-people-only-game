@@ -3,6 +3,7 @@ import {
   TRASH_FOR_CLEANER_RIVER,
   FISH_IDS,
   JUNK_IDS,
+  STRAY_IDS,
   TACKLE,
   TACKLE_IDS,
   TASKS,
@@ -80,7 +81,13 @@ export function Book({
       <River trash={trash} />
       <h3 className="mb-2 text-lg font-black">Fish</h3>
       <ul className="grid grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))] gap-3">
-        {FISH_IDS.map((id) => (
+        {FISH_IDS.filter((id) => !kindOf(id).stray).map((id) => (
+          <Page key={id} {...{ id, petName, nameOf, tackle }} page={book[id]} />
+        ))}
+      </ul>
+      <h3 className="mt-6 mb-2 text-lg font-black">Not from around here</h3>
+      <ul className="grid grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))] gap-3">
+        {STRAY_IDS.map((id) => (
           <Page key={id} {...{ id, petName, nameOf, tackle }} page={book[id]} />
         ))}
       </ul>

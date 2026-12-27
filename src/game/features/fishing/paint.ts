@@ -1,7 +1,7 @@
 import { steadyRandom } from '../../../../convex/lib/fishing.ts'
 import type { CatchId } from '../../../../convex/lib/fishing.ts'
 import { LOOKS } from './looks.ts'
-import type { FishId, FishLook, JunkId } from './looks.ts'
+import type { FishId, FishLook, JunkId, StrayId } from './looks.ts'
 
 export const BODY_END = 0.83
 export const PICTURE_HEIGHT_SHARE = 0.72
@@ -458,7 +458,7 @@ export function paintFish(pen: Pen, id: FishId, size: number) {
   pen.fill()
 }
 
-function paintJunk(pen: Pen, id: JunkId, size: number) {
+function paintThing(pen: Pen, id: JunkId | StrayId, size: number) {
   const high = size * PICTURE_HEIGHT_SHARE
   pen.save()
   pen.translate(size / 2, high / 2)
@@ -472,7 +472,124 @@ function paintJunk(pen: Pen, id: JunkId, size: number) {
     pen.fill(made)
     pen.stroke(made)
   }
+  const thread = (color: string, path: string, wide = 1.6) => {
+    pen.strokeStyle = color
+    pen.lineWidth = wide
+    pen.stroke(new Path2D(path))
+    pen.strokeStyle = '#2a1e20'
+    pen.lineWidth = 2.4
+  }
+  const eye = (x: number, y: number, r: number) => {
+    pen.fillStyle = '#2a1e20'
+    pen.beginPath()
+    pen.arc(x, y, r, 0, 7)
+    pen.fill()
+  }
   switch (id) {
+    case 'lobster':
+      for (const up of [-1, 1]) {
+        thread('#c8623a', `M29 ${up * 3}Q48 ${up * 2} 66 ${up * 9}`)
+        for (const x of [-4, 6, 16])
+          thread(
+            '#2c4a78',
+            `M${x} ${up * 9}L${x - 3} ${up * 22}L${x - 10} ${up * 29}`,
+            3,
+          )
+        shape(
+          '#34588f',
+          `M20 ${up * 8}L30 ${up * 21}L25 ${up * 26}L13 ${up * 12}Z`,
+        )
+        shape(
+          '#3d66a3',
+          `M26 ${up * 25}Q24 ${up * 39} 40 ${up * 42}Q54 ${up * 43} 64 ${up * 30}Q54 ${up * 33} 47 ${up * 30}Q55 ${up * 27} 58 ${up * 18}Q44 ${up * 15} 34 ${up * 18}Q27 ${up * 20} 26 ${up * 25}Z`,
+        )
+      }
+      shape('#3d66a3', 'M-50-5L-66-17Q-70-9-64-5Q-70 0-64 5Q-70 9-66 17L-50 5Z')
+      for (let ring = 0; ring < 5; ring++) {
+        const [x, high] = [-52 + ring * 9, 7.5 + ring * 1.1]
+        shape(
+          ring % 2 ? '#2f5086' : '#3a609b',
+          `M${x} ${-high}Q${x + 6} ${-high - 2} ${x + 12} ${-high - 1}V${high + 1}Q${x + 6} ${high + 2} ${x} ${high}Z`,
+        )
+      }
+      shape('#34588f', 'M-8-13Q10-17 24-9L34 0L24 9Q10 17-8 13Q-11 0-8-13Z')
+      thread('#24406c', 'M4-13Q9 0 4 13', 2)
+      eye(24, -6.5, 2.6)
+      eye(24, 6.5, 2.6)
+      break
+    case 'shrimp':
+      for (const x of [-14, -4, 6, 16])
+        thread('#b98a63', `M${x} 10Q${x - 1} 22 ${x - 8} 28`, 2.4)
+      thread('#b06f4a', 'M44-14Q60-36 30-43Q-4-48-36-38')
+      thread('#b06f4a', 'M44-12Q66-18 62-34')
+      shape('#cda27c', 'M-42 18L-62 14Q-60 24-54 27Q-60 32-56 40L-38 26Z')
+      shape(
+        '#dcb893',
+        'M-46 26Q-52 4-30-12Q-8-26 18-24Q38-22 50-10L40-6Q40 6 24 10Q4 14-10 10Q-28 10-34 26Z',
+      )
+      for (const [x, y, to, low] of [
+        [-32, -10, -22, 11],
+        [-20, -17, -10, 10],
+        [-6, -22, 2, 11],
+        [8, -24, 13, 11],
+      ])
+        thread(
+          '#a97b57',
+          `M${x} ${y}Q${x + 10} ${(y + low) / 2} ${to} ${low}`,
+          2,
+        )
+      for (const [x, y] of [
+        [-36, 4],
+        [-24, -4],
+        [-11, -8],
+        [2, -10],
+        [18, -14],
+        [28, -4],
+      ]) {
+        pen.fillStyle = '#9b6d4b'
+        pen.beginPath()
+        pen.arc(x, y, 1.7, 0, 7)
+        pen.fill()
+      }
+      eye(38, -14, 3.4)
+      break
+    case 'octopus':
+      for (const [color, path] of [
+        ['#a24a3f', 'M8-10Q-20-34-44-30Q-60-26-54-16Q-48-12-46-20'],
+        ['#a24a3f', 'M8 10Q-20 34-44 30Q-60 26-54 16Q-48 12-46 20'],
+        ['#bf5c4c', 'M8-4Q-22-22-46-12Q-66-6-62 4Q-56 8-55 0'],
+        ['#bf5c4c', 'M8 6Q-16 22-36 14Q-50 8-62 16Q-68 24-60 26'],
+        ['#cf6d5a', 'M10-8Q-8-36-26-41Q-40-43-40-35Q-36-31-33-35'],
+        ['#cf6d5a', 'M10 8Q-8 36-26 41Q-40 43-40 35Q-36 31-33 35'],
+      ]) {
+        thread('#2a1e20', path, 10.5)
+        thread(color, path, 6.5)
+      }
+      shape(
+        '#cf6d5a',
+        'M2-12Q8-18 18-16Q34-28 52-20Q68-10 66 2Q64 20 46 22Q30 24 18 16Q8 18 2 12Q-4 0 2-12Z',
+      )
+      for (const [x, y, r] of [
+        [38, -10, 3],
+        [50, -4, 2.4],
+        [44, 8, 3.2],
+        [57, 6, 2],
+        [32, 4, 2],
+      ]) {
+        pen.fillStyle = '#a24a3f'
+        pen.beginPath()
+        pen.arc(x, y, r, 0, 7)
+        pen.fill()
+      }
+      for (const up of [-1, 1]) {
+        shape(
+          '#f6e3b4',
+          `M8 ${up * 9 - 5}A5 5 0 1 1 8 ${up * 9 + 5}A5 5 0 1 1 8 ${up * 9 - 5}Z`,
+        )
+        pen.fillStyle = '#2a1e20'
+        pen.fillRect(6, up * 9 - 1.2, 4, 2.4)
+      }
+      break
     case 'boot':
       shape('#3f7d3c', 'M-20-42H8L10 8Q34 12 38 30V36H-20Z')
       shape('#2b2f2a', 'M-22 34H39Q40 43 34 43H-22Z')
@@ -629,6 +746,6 @@ export function pictureOf(id: CatchId, size: number): HTMLCanvasElement {
   canvas.height = Math.round(size * PICTURE_HEIGHT_SHARE)
   const pen = canvas.getContext('2d')!
   if (isFish(id)) paintFish(pen, id, size)
-  else paintJunk(pen, id, size)
+  else paintThing(pen, id, size)
   return canvas
 }

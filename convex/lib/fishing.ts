@@ -160,6 +160,7 @@ type Kind = {
   noble?: true
   salmon?: true
   old?: true
+  stray?: true
   junk?: true
   pays?: number
   says: string
@@ -792,6 +793,42 @@ export const CATCHES = {
     home: 'town',
     says: 'Nine eyes, says the name. It has two.',
   },
+  lobster: {
+    name: 'Lobster',
+    german: 'Hummer',
+    cm: [22, 52],
+    stout: 30,
+    pull: 0.35,
+    pace: 'slow',
+    often: 0.5,
+    home: 'mill',
+    stray: true,
+    says: 'Fell off a lorry on its way to a restaurant in Hamburg. Still blue, and would like to stay that way.',
+  },
+  shrimp: {
+    name: 'Brown shrimp',
+    german: 'Nordseegarnele',
+    cm: [4, 9],
+    stout: 7,
+    pull: 0.01,
+    pace: 'quick',
+    often: 0.5,
+    home: 'bend',
+    stray: true,
+    says: 'Was on its way to Morocco to be peeled. It got off early.',
+  },
+  octopus: {
+    name: 'Octopus',
+    german: 'Krake',
+    cm: [30, 92],
+    stout: 9,
+    pull: 0.6,
+    often: 0.4,
+    deep: true,
+    home: 'town',
+    stray: true,
+    says: 'Opened its tank in Hamburg, read the timetable and changed trains in Soltau.',
+  },
   heinz: {
     name: 'Old Heinz',
     german: 'Der alte Heinz',
@@ -949,6 +986,7 @@ export const CATCH_IDS = Object.keys(CATCHES) as Array<CatchId>
 export const isCatch = (id: string): id is CatchId => Object.hasOwn(CATCHES, id)
 export const kindOf = (id: CatchId): Kind => CATCHES[id]
 export const FISH_IDS = CATCH_IDS.filter((id) => !kindOf(id).junk)
+export const STRAY_IDS = CATCH_IDS.filter((id) => kindOf(id).stray)
 export const JUNK_IDS = CATCH_IDS.filter((id) => kindOf(id).junk)
 
 export const TACKLE = {
