@@ -2,11 +2,10 @@ import { getAuthUserId } from '@convex-dev/auth/server'
 import { paginationOptsValidator } from 'convex/server'
 import { ConvexError, v } from 'convex/values'
 import { internal } from '../_generated/api'
-import type { Doc, Id } from '../_generated/dataModel'
+import type { Doc } from '../_generated/dataModel'
 import type { QueryCtx } from '../_generated/server'
 import { arrive } from './presence'
 import { requireHousehold, requireResident, requireUser } from '../lib/access'
-import { arrivedIn, freshIn, partsTellingArrivals } from '../lib/arrivals'
 import { MAX_PLAYERS } from '../lib/catalog'
 import { internalMutation, mutation, query } from '../lib/functions'
 import { homeView } from '../lib/homeView'
@@ -18,8 +17,8 @@ import { findPetLook } from '../lib/petLooks'
 import { select } from '../lib/select'
 import { findByCode, freshJoinCode, moveIn, moveOut } from '../lib/residents'
 import { lookOf, messagesVisibleFrom, playersIn, usersIn } from '../lib/users'
-import { getHousehold, getParts, patchHousehold } from '../lib/household'
-import type { Household, WholeHousehold } from '../lib/household'
+import { getHousehold, patchHousehold } from '../lib/household'
+import type { Household } from '../lib/household'
 
 function cleanPetName(raw: string): string {
   const name = raw.trim()
@@ -172,17 +171,6 @@ export const pantry = homeView(
     }
   },
 )
-
-export async function arrivalsIn(ctx: QueryCtx, householdId: Id<'households'>) {
-  const { favourite } = await getParts(ctx, householdId, 'favourite')
-  const home = (await getParts(
-    ctx,
-    householdId,
-    'favourite',
-    ...partsTellingArrivals({ favourite }),
-  )) as WholeHousehold
-  return { arrived: arrivedIn(home), fresh: freshIn(home) }
-}
 
 export async function houseOf(
   ctx: QueryCtx,
