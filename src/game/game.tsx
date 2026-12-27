@@ -189,6 +189,7 @@ export function Game() {
   const [renamed, setRenamed] = useState<Renamed | null>(null)
   const [movesOpen, setMovesOpen] = useState(false)
   const [mapOpen, setMapOpen] = useState(false)
+  const [buttonsOut, setButtonsOut] = useState(false)
   const [nearId, setNearId] = useState<string | null>(null)
   const [choosingAt, setChoosingAt] = useState<string | null>(null)
   const [petLook, setPetLook] = useState(PET_LOOKS[0].id)
@@ -1111,6 +1112,8 @@ export function Game() {
             beckon={beckon}
             work={added.work}
             chatOpen={chat?.isOpen ?? false}
+            buttonsOut={buttonsOut}
+            onButtonsOut={setButtonsOut}
             onMap={home && canLeave ? toggleMap : null}
             onPhone={home && onPhone}
             onPutBack={() => setCarrying(null)}
