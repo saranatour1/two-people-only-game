@@ -1039,6 +1039,7 @@ export function Game() {
         <TownMap
           {...home}
           from={mapFrom}
+          partnerStatus={others}
           partnerSpot={partnerInTown}
           partnerDoor={partnerDoor}
           players={players}
