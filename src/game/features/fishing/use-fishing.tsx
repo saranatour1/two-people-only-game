@@ -47,7 +47,7 @@ import { BLOCKS, arrivalAt, middleOf } from './places'
 import { isFishing, moveFor } from './rod'
 import type { Angler } from './scene'
 import { click, snap, whoosh } from './sounds'
-import { formatLong, verdictOn } from './words'
+import { formatLong, outsideLine, verdictOn } from './words'
 import { onDemand } from '../../ui/on-demand'
 
 const Book = onDemand(async () => (await import('./book')).Book)
@@ -361,6 +361,7 @@ export function useFishing(game: FeatureGame | null): Additions | null {
         hasRoomForBox={house.boxes < MAX_BOXES}
         warning={isComing ? 'The warden is coming. Pack up!' : null}
         task={next ? taskLine(next, kept) : null}
+        outside={outsideLine(now)}
         onDone={finish}
         onStop={stop}
       />
@@ -388,6 +389,7 @@ export function useFishing(game: FeatureGame | null): Additions | null {
     ],
     sheet: game.isOpen ? (
       <Book
+        now={now}
         petName={petName}
         fishing={kept}
         wallet={house.wallet}

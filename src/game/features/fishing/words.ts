@@ -1,3 +1,4 @@
+import { outsideAt } from '../../../../convex/lib/fishing'
 import type { Verdict } from '../../../../convex/lib/fishing'
 import type { Pace } from '../../../../convex/lib/fishing'
 import type { Miss, Phase } from './line'
@@ -16,6 +17,11 @@ const centimetres = new Intl.NumberFormat('en-US', {
 export const formatWeight = (weight: number) =>
   weight < 1_000 ? grams.format(weight) : kilos.format(weight / 1_000)
 export const formatLong = (cm: number) => centimetres.format(cm)
+
+export function outsideLine(at: number) {
+  const { season, sky } = outsideAt(at)
+  return `${season.name}: ${season.says} ${sky.name}: ${sky.says}`
+}
 
 export const MISSED: Record<Miss, string> = {
   early: 'Too early. Wait until the float goes under.',

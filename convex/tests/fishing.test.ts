@@ -2,6 +2,8 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { GenericId } from 'convex/values'
 import { GAME_DAY, GAME_HOUR } from '../lib/clock.ts'
+import { skyAt } from '../lib/weather.ts'
+import type { Sky } from '../lib/weather.ts'
 import {
   CATCHES,
   EXAM,
@@ -10,6 +12,7 @@ import {
   TASK_IDS,
   UNLOCKS,
   UNLOCK_IDS,
+  bitesWellAt,
   bucketHolds,
   missingFor,
   payFor,
@@ -31,9 +34,11 @@ import {
   riverCleanness,
   gramsOf,
   isBelievable,
+  isDark,
   isEquipped,
   kindOf,
   mealOf,
+  outsideAt,
   newsOf,
   petVerdictOn,
   withCatchInBook,
@@ -398,4 +403,103 @@ test('a magnet pays more for trash only, and a bigger bucket holds more', () => 
   assert.equal(payFor('can', ['magnet']), payFor('can') + 2)
   assert.equal(payFor('roach', ['magnet']), 0)
   assert.ok(bucketHolds(['bucket']) > bucketHolds())
+})
+
+const SEASON_STARTS = {
+  winter: Date.UTC(2026, 11, 1),
+  spring: Date.UTC(2027, 2, 1),
+  summer: Date.UTC(2027, 5, 1),
+  autumn: Date.UTC(2027, 8, 1),
+}
+function catchesIn(
+  from: number,
+  {
+    water = 'town',
+    sky,
+    days = 85,
+  }: Partial<Cast> & { sky?: Sky; days?: number } = {},
+  suits = (_: number) => true,
+) {
+  const all = []
+  for (let at = from; at < from + days * 86_400_000; at += 300_017)
+    if ((!sky || skyAt(at) === sky) && suits(at))
+      all.push(catchOf({ by: anna, water, power: 0.6, at }))
+  return all
+}
+const shareOf = (
+  all: ReadonlyArray<{ kind: CatchId }>,
+  suits: (id: CatchId) => boolean,
+) => all.filter(({ kind }) => suits(kind)).length / all.length
+
+test('fish bite more in their season and under their sky', () => {
+  const { winter, spring, summer, autumn } = SEASON_STARTS
+  const inSummer = catchesIn(summer, { water: 'mill' })
+  const inWinter = catchesIn(winter, { water: 'mill' })
+  const inAutumn = catchesIn(autumn)
+  const inSpring = catchesIn(spring)
+  const isCarp = (id: CatchId) => id === 'carp' || id === 'mirror-carp'
+  const isSalmon = (id: CatchId) => kindOf(id).salmon === true
+  assert.ok(shareOf(inSummer, isCarp) > 1.5 * shareOf(inWinter, isCarp))
+  assert.ok(shareOf(inAutumn, isSalmon) > 1.4 * shareOf(inSpring, isSalmon))
+
+  const hunts = (id: CatchId) => id === 'pike' || id === 'zander'
+  const under = (sky: Sky) => catchesIn(summer, { water: 'meadow', sky })
+  assert.ok(
+    shareOf(under('clouds'), hunts) > 1.5 * shareOf(under('clear'), hunts),
+  )
+})
+
+test('rain brings night fish out by day', () => {
+  const by = (sky: Sky) =>
+    catchesIn(
+      SEASON_STARTS.summer,
+      { water: 'meadow', sky },
+      (at) => !isDark(at),
+    )
+  const isNightFish = (id: CatchId) => kindOf(id).night === true
+  assert.ok(
+    shareOf(by('rain'), isNightFish) > 3 * shareOf(by('clear'), isNightFish),
+  )
+})
+
+test('bigger fish bite in autumn', () => {
+  const long = (from: number) => {
+    const roaches = catchesIn(from).filter(({ kind }) => kind === 'roach')
+    return roaches.reduce((sum, { cm }) => sum + cm, 0) / roaches.length
+  }
+  assert.ok(long(SEASON_STARTS.autumn) > long(SEASON_STARTS.summer) + 1)
+})
+
+test('nobody waits for a season: every fish bites in all four', () => {
+  for (const [season, from] of Object.entries(SEASON_STARTS)) {
+    const seen = new Set<CatchId>()
+    for (const { id } of WATERS)
+      for (const power of [0.1, 0.9])
+        for (let at = from; at < from + 85 * 86_400_000; at += 2_700_017)
+          seen.add(catchOf({ by: ben, water: id, power, at }).kind)
+    assert.deepEqual(
+      FISH_IDS.filter((id) => id !== 'heinz' && !seen.has(id)),
+      [],
+      season,
+    )
+  }
+})
+
+test('Old Heinz does not care about the weather', () => {
+  const cast = { by: anna, water: 'meadow', power: 0.8, ready: true } as const
+  for (const from of Object.values(SEASON_STARTS)) {
+    const all = Array.from({ length: 4_000 }, (_, index) =>
+      catchOf({ ...cast, at: from + index * 7_919 }),
+    )
+    const share = shareOf(all, (id) => id === 'heinz')
+    assert.ok(share > 0.1 && share < 0.5, String(share))
+  }
+})
+
+test('the book knows what bites well now', () => {
+  const at = SEASON_STARTS.summer
+  assert.equal(outsideAt(at).season.name, 'Summer')
+  assert.ok(bitesWellAt('barbel', at))
+  assert.ok(!bitesWellAt('roach', at))
+  assert.ok(!bitesWellAt('houting', at))
 })

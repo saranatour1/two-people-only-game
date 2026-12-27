@@ -1,6 +1,8 @@
 import { v } from 'convex/values'
 import type { Infer } from 'convex/values'
 import { hourAt } from './clock.ts'
+import { seasonAt, skyAt } from './weather.ts'
+import type { Season, Sky } from './weather.ts'
 
 export type Water = {
   id: string
@@ -157,6 +159,8 @@ type Kind = {
   night?: true
   deep?: true
   home?: WaterId
+  season?: Season
+  sky?: Sky
   noble?: true
   salmon?: true
   old?: true
@@ -182,6 +186,8 @@ export const CATCHES = {
     stout: 13,
     pull: 0.3,
     often: 11,
+    season: 'autumn',
+    sky: 'clouds',
     says: 'Striped like pyjamas, and just as spiky.',
   },
   rudd: {
@@ -191,6 +197,8 @@ export const CATCHES = {
     stout: 12,
     pull: 0.18,
     often: 8,
+    season: 'summer',
+    sky: 'clear',
     says: 'A roach that dressed up.',
   },
   bleak: {
@@ -201,6 +209,7 @@ export const CATCHES = {
     pull: 0.03,
     pace: 'quick',
     often: 7,
+    sky: 'clear',
     says: 'Mostly shine.',
   },
   dace: {
@@ -211,6 +220,7 @@ export const CATCHES = {
     pull: 0.12,
     pace: 'quick',
     often: 7,
+    season: 'spring',
     says: 'German for hazel. Nobody knows why.',
   },
   gudgeon: {
@@ -220,6 +230,7 @@ export const CATCHES = {
     stout: 9,
     pull: 0.03,
     often: 7,
+    sky: 'rain',
     says: 'Small, and very sure of itself.',
   },
   chub: {
@@ -229,6 +240,7 @@ export const CATCHES = {
     stout: 12,
     pull: 0.45,
     often: 7,
+    sky: 'clear',
     says: 'Eats everything. Even cherries.',
   },
   ruffe: {
@@ -238,6 +250,7 @@ export const CATCHES = {
     stout: 12,
     pull: 0.05,
     often: 5,
+    season: 'spring',
     says: 'All spikes and no manners.',
   },
   bream: {
@@ -249,6 +262,7 @@ export const CATCHES = {
     pace: 'slow',
     often: 6,
     deep: true,
+    sky: 'clouds',
     says: 'As flat as a plate.',
   },
   'silver-bream': {
@@ -270,6 +284,7 @@ export const CATCHES = {
     pace: 'quick',
     often: 4,
     home: 'town',
+    sky: 'clear',
     says: 'How did it get that hook in its mouth?',
   },
   stickleback: {
@@ -280,6 +295,7 @@ export const CATCHES = {
     pull: 0.01,
     often: 4,
     home: 'mill',
+    season: 'spring',
     says: 'The father looks after the children.',
   },
   bullhead: {
@@ -290,6 +306,7 @@ export const CATCHES = {
     pull: 0.02,
     often: 3,
     home: 'town',
+    season: 'winter',
     says: 'More head than fish.',
   },
   loach: {
@@ -300,6 +317,7 @@ export const CATCHES = {
     pull: 0.02,
     often: 3,
     home: 'town',
+    sky: 'rain',
     says: 'Has a moustache and hides under stones.',
   },
   bitterling: {
@@ -310,6 +328,7 @@ export const CATCHES = {
     pull: 0.01,
     often: 2,
     home: 'mill',
+    season: 'spring',
     says: 'Leaves its eggs with a mussel.',
   },
   'spined-loach': {
@@ -331,6 +350,8 @@ export const CATCHES = {
     pace: 'slow',
     often: 2,
     home: 'mill',
+    season: 'summer',
+    sky: 'rain',
     says: 'Gets nervous before a storm, like some people.',
   },
   smelt: {
@@ -341,6 +362,7 @@ export const CATCHES = {
     pull: 0.05,
     often: 2.5,
     home: 'meadow',
+    season: 'spring',
     says: 'Smells of cucumber. Really.',
   },
   'brown-trout': {
@@ -353,6 +375,8 @@ export const CATCHES = {
     often: 5,
     noble: true,
     home: 'town',
+    season: 'autumn',
+    sky: 'clouds',
     says: 'Red dots with white rings, like a ladybird’s dream.',
   },
   'rainbow-trout': {
@@ -377,6 +401,7 @@ export const CATCHES = {
     often: 2,
     noble: true,
     home: 'town',
+    season: 'autumn',
     says: 'Came over from America and stayed.',
   },
   grayling: {
@@ -388,6 +413,8 @@ export const CATCHES = {
     pace: 'quick',
     often: 3,
     home: 'town',
+    season: 'winter',
+    sky: 'snow',
     says: 'That fin is a sail. It smells of thyme.',
   },
   barbel: {
@@ -400,6 +427,8 @@ export const CATCHES = {
     often: 2.5,
     deep: true,
     home: 'town',
+    season: 'summer',
+    sky: 'rain',
     says: 'Four whiskers and a very strong opinion.',
   },
   nase: {
@@ -410,6 +439,7 @@ export const CATCHES = {
     pull: 0.35,
     often: 2.5,
     home: 'town',
+    season: 'spring',
     says: 'German for nose. You can see why.',
   },
   'sea-trout': {
@@ -424,6 +454,8 @@ export const CATCHES = {
     salmon: true,
     deep: true,
     home: 'town',
+    season: 'autumn',
+    sky: 'clouds',
     says: 'It swam up here from the North Sea to meet you.',
   },
   salmon: {
@@ -438,6 +470,8 @@ export const CATCHES = {
     salmon: true,
     deep: true,
     home: 'town',
+    season: 'autumn',
+    sky: 'rain',
     says: 'Nobody will believe this one.',
   },
   'pink-salmon': {
@@ -452,6 +486,7 @@ export const CATCHES = {
     salmon: true,
     deep: true,
     home: 'town',
+    season: 'autumn',
     says: 'From the Pacific. It must have missed a turning.',
   },
   huchen: {
@@ -466,6 +501,8 @@ export const CATCHES = {
     salmon: true,
     deep: true,
     home: 'meadow',
+    season: 'winter',
+    sky: 'snow',
     says: 'The Danube is 600 kilometres away. It does not want to talk about it.',
   },
   carp: {
@@ -478,6 +515,7 @@ export const CATCHES = {
     often: 3,
     deep: true,
     home: 'mill',
+    season: 'summer',
     says: 'Old, round and in no hurry at all.',
   },
   'mirror-carp': {
@@ -490,6 +528,8 @@ export const CATCHES = {
     often: 2,
     deep: true,
     home: 'mill',
+    season: 'summer',
+    sky: 'clear',
     says: 'Ran out of scales halfway.',
   },
   tench: {
@@ -501,6 +541,8 @@ export const CATCHES = {
     pace: 'slow',
     often: 3.5,
     home: 'mill',
+    season: 'summer',
+    sky: 'rain',
     says: 'Olive green, and as slippery as soap.',
   },
   'crucian-carp': {
@@ -512,6 +554,7 @@ export const CATCHES = {
     pace: 'slow',
     often: 3,
     home: 'mill',
+    season: 'summer',
     says: 'Lives through winters without any air.',
   },
   'grass-carp': {
@@ -524,6 +567,8 @@ export const CATCHES = {
     often: 1.2,
     deep: true,
     home: 'mill',
+    season: 'summer',
+    sky: 'clear',
     says: 'A vegetarian who weighs as much as a dog.',
   },
   goldfish: {
@@ -535,6 +580,8 @@ export const CATCHES = {
     pace: 'slow',
     often: 1.2,
     home: 'mill',
+    season: 'summer',
+    sky: 'clear',
     says: 'Somebody’s. It has done well for itself.',
   },
   koi: {
@@ -546,6 +593,8 @@ export const CATCHES = {
     pace: 'slow',
     often: 0.5,
     home: 'mill',
+    season: 'summer',
+    sky: 'clear',
     says: 'Worth more than the sofa. Someone is looking for it.',
   },
   'pumpkin-seed': {
@@ -556,6 +605,8 @@ export const CATCHES = {
     pull: 0.08,
     often: 2,
     home: 'mill',
+    season: 'summer',
+    sky: 'clear',
     says: 'Named after a snack, dressed for a party.',
   },
   pike: {
@@ -567,6 +618,8 @@ export const CATCHES = {
     pace: 'quick',
     often: 3.5,
     home: 'meadow',
+    season: 'autumn',
+    sky: 'clouds',
     says: 'Seven hundred teeth. Mind your fingers.',
   },
   zander: {
@@ -578,6 +631,8 @@ export const CATCHES = {
     often: 3,
     deep: true,
     home: 'meadow',
+    season: 'autumn',
+    sky: 'clouds',
     says: 'Its eyes glow, and it stares.',
   },
   asp: {
@@ -590,6 +645,8 @@ export const CATCHES = {
     often: 2,
     deep: true,
     home: 'meadow',
+    season: 'spring',
+    sky: 'clouds',
     says: 'A peaceful family, and then there is this one.',
   },
   ide: {
@@ -600,6 +657,7 @@ export const CATCHES = {
     pull: 0.4,
     often: 3,
     home: 'meadow',
+    season: 'spring',
     says: 'Shy. You were very quiet.',
   },
   sturgeon: {
@@ -612,6 +670,7 @@ export const CATCHES = {
     often: 0.35,
     deep: true,
     home: 'meadow',
+    season: 'summer',
     says: 'Its family is older than the dinosaurs.',
   },
   vimba: {
@@ -622,6 +681,7 @@ export const CATCHES = {
     pull: 0.3,
     often: 3.5,
     home: 'bend',
+    season: 'spring',
     says: 'A nase that decided against the nose.',
   },
   schneider: {
@@ -633,6 +693,7 @@ export const CATCHES = {
     pace: 'quick',
     often: 3.5,
     home: 'bend',
+    sky: 'clear',
     says: 'German for tailor. It even has a seam down its side.',
   },
   houting: {
@@ -645,6 +706,8 @@ export const CATCHES = {
     often: 2,
     deep: true,
     home: 'bend',
+    season: 'winter',
+    sky: 'snow',
     says: 'Was gone for eighty years. It does not say where.',
   },
   flounder: {
@@ -656,6 +719,7 @@ export const CATCHES = {
     pace: 'slow',
     often: 2,
     home: 'bend',
+    season: 'summer',
     says: 'Lay on its side once, and stayed like that.',
   },
   goby: {
@@ -665,6 +729,7 @@ export const CATCHES = {
     stout: 13,
     pull: 0.06,
     often: 4,
+    season: 'autumn',
     says: 'Came by ship, invited nobody, and is now everywhere.',
   },
   sunbleak: {
@@ -676,6 +741,8 @@ export const CATCHES = {
     pace: 'quick',
     often: 3,
     home: 'mill',
+    season: 'summer',
+    sky: 'clear',
     says: 'Its German name sounds like a very old aunt.',
   },
   'golden-orfe': {
@@ -686,6 +753,8 @@ export const CATCHES = {
     pull: 0.35,
     often: 5,
     home: 'pond',
+    season: 'summer',
+    sky: 'clear',
     says: 'It has a name. It is not going to tell you.',
   },
   sterlet: {
@@ -698,6 +767,8 @@ export const CATCHES = {
     often: 3,
     deep: true,
     home: 'pond',
+    season: 'spring',
+    sky: 'rain',
     says: 'A sturgeon for people with less room.',
   },
   'tiger-trout': {
@@ -710,6 +781,8 @@ export const CATCHES = {
     often: 3,
     noble: true,
     home: 'pond',
+    season: 'winter',
+    sky: 'clouds',
     says: 'Its parents were two kinds of trout. Nobody talks about it.',
   },
   char: {
@@ -722,6 +795,8 @@ export const CATCHES = {
     often: 3,
     noble: true,
     home: 'pond',
+    season: 'winter',
+    sky: 'snow',
     says: 'Finds Soltau in winter rather mild.',
   },
   piranha: {
@@ -733,6 +808,7 @@ export const CATCHES = {
     pace: 'quick',
     often: 1.5,
     home: 'pond',
+    season: 'summer',
     says: 'Somebody’s pet, until the aquarium was too small. Or the hamster was gone.',
   },
   eel: {
@@ -743,6 +819,8 @@ export const CATCHES = {
     pull: 0.6,
     often: 7,
     night: true,
+    season: 'summer',
+    sky: 'rain',
     says: 'Try holding it. Go on.',
   },
   'brown-bullhead': {
@@ -755,6 +833,7 @@ export const CATCHES = {
     often: 3,
     night: true,
     home: 'mill',
+    season: 'summer',
     says: 'A catfish for a small flat.',
   },
   burbot: {
@@ -766,6 +845,8 @@ export const CATCHES = {
     pace: 'slow',
     often: 5,
     night: true,
+    season: 'winter',
+    sky: 'snow',
     says: 'The only cod that never saw the sea.',
   },
   catfish: {
@@ -779,6 +860,8 @@ export const CATCHES = {
     night: true,
     deep: true,
     home: 'meadow',
+    season: 'summer',
+    sky: 'rain',
     says: 'Has whiskers. Your pet is related to it, by name.',
   },
   lamprey: {
@@ -790,6 +873,7 @@ export const CATCHES = {
     often: 2,
     night: true,
     home: 'town',
+    season: 'spring',
     says: 'Nine eyes, says the name. It has two.',
   },
   heinz: {
@@ -918,6 +1002,7 @@ export const CATCHES = {
     often: 1.8,
     junk: true,
     pays: 3,
+    sky: 'rain',
     says: 'Wetter than it was ever meant to be.',
   },
   teeth: {
@@ -1072,9 +1157,68 @@ export const isDark = (at: number) => {
   return hour >= 20 || hour < 6
 }
 
+type Outside = { name: string; says: string; waits?: number }
+export const SEASONS: Record<
+  Season,
+  Outside & { pull?: number; small?: number }
+> = {
+  spring: {
+    name: 'Spring',
+    says: 'The fish are hungry after the winter, so they bite sooner.',
+    waits: 0.7,
+  },
+  summer: {
+    name: 'Summer',
+    says: 'The water is warm, and the fish pull harder.',
+    pull: 1.1,
+  },
+  autumn: {
+    name: 'Autumn',
+    says: 'The fish are eating for the winter, so bigger ones bite.',
+    small: 0.75,
+  },
+  winter: {
+    name: 'Winter',
+    says: 'The water is cold. The fish take their time and pull less.',
+    waits: 1.2,
+    pull: 0.8,
+  },
+}
+export const SKIES: Record<Sky, Outside> = {
+  clear: {
+    name: 'Clear sky',
+    says: 'The fish that like it up there come to the top.',
+  },
+  clouds: {
+    name: 'Clouds',
+    says: 'The hunters come out, because nobody sees them.',
+  },
+  rain: {
+    name: 'Rain',
+    says: 'The river is full of worms. Something bites sooner, and night fish come out by day.',
+    waits: 0.6,
+  },
+  snow: {
+    name: 'Snow',
+    says: 'The fish that like it cold are in a good mood.',
+  },
+}
+export const outsideAt = (at: number) => ({
+  season: SEASONS[seasonAt(at)],
+  sky: SKIES[skyAt(at)],
+})
+export const bitesWellAt = (id: CatchId, at: number) => {
+  const { season, sky } = kindOf(id)
+  return season === seasonAt(at) || sky === skyAt(at)
+}
+
+const BITES_MORE_IN_SEASON = 1.6
+const OUT_OF_SEASON = 0.7
+const BITES_MORE_UNDER_ITS_SKY = 2
 const BITES_MORE_AT_HOME = 3
 const ELSEWHERE = 0.35
 const NIGHT_FISH_BITE_BY_DAY = 0.04
+const NIGHT_FISH_BITE_IN_RAIN_BY_DAY = 0.25
 const NIGHT_FISH_BITE_ON_CHEESE_BY_DAY = 0.6
 const BITES_MORE_WITH_A_MAP = 2
 const HEINZ_BITES_MORE_WITH_A_MAP = 1.5
@@ -1083,7 +1227,7 @@ const BITES_MORE_ON_A_FLY = 2.5
 const BITES_MORE_ON_A_LIGHT = 2
 
 const chanceOf = (
-  { often, night, deep, home, noble, salmon, old }: Kind,
+  { often, night, deep, home, season, sky, noble, salmon, old }: Kind,
   {
     water,
     power,
@@ -1095,6 +1239,7 @@ const chanceOf = (
     ready,
     clean = 0,
   }: Omit<Cast, 'by'>,
+  now: { season: Season; sky: Sky },
 ) => {
   if (old)
     return ready && home === water
@@ -1108,8 +1253,16 @@ const chanceOf = (
     (night && !isDark(at)
       ? cheese
         ? NIGHT_FISH_BITE_ON_CHEESE_BY_DAY
-        : NIGHT_FISH_BITE_BY_DAY
+        : now.sky === 'rain'
+          ? NIGHT_FISH_BITE_IN_RAIN_BY_DAY
+          : NIGHT_FISH_BITE_BY_DAY
       : 1) *
+    (season
+      ? season === now.season
+        ? BITES_MORE_IN_SEASON
+        : OUT_OF_SEASON
+      : 1) *
+    (sky === now.sky ? BITES_MORE_UNDER_ITS_SKY : 1) *
     (deep ? 0.2 + 1.6 * power : 1.2 - 0.4 * power) *
     (home
       ? home === water
@@ -1138,7 +1291,8 @@ const MOSTLY_SMALL = { usual: 2.2, boilies: 1.3 }
 
 export function catchOf(cast: Cast): Catch {
   const seed = `${cast.by} ${cast.water} ${cast.at}`
-  const chances = CATCH_IDS.map((id) => chanceOf(kindOf(id), cast))
+  const now = { season: seasonAt(cast.at), sky: skyAt(cast.at) }
+  const chances = CATCH_IDS.map((id) => chanceOf(kindOf(id), cast, now))
   let left =
     steadyRandom(`${seed} kind`) * chances.reduce((sum, one) => sum + one, 0)
   const index = chances.findIndex((one) => (left -= one) < 0)
@@ -1146,7 +1300,8 @@ export function catchOf(cast: Cast): Catch {
   const { cm } = CATCHES[kind]
   const share =
     steadyRandom(`${seed} size`) **
-    (cast.boilies ? MOSTLY_SMALL.boilies : MOSTLY_SMALL.usual)
+    ((cast.boilies ? MOSTLY_SMALL.boilies : MOSTLY_SMALL.usual) *
+      (SEASONS[now.season].small ?? 1))
   return { kind, cm: Math.round(cm[0] + (cm[1] - cm[0]) * share) }
 }
 
