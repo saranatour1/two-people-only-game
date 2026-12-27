@@ -1,5 +1,6 @@
 import { createRouter } from '@tanstack/react-router'
 import { useEffect, useState } from 'react'
+import { Button } from './components/ui/button'
 import { Loading } from './game/loading'
 import { isMissingFile, startOver } from './game/missing-files'
 import { routeTree } from './routeTree.gen'
@@ -16,6 +17,12 @@ function Broken({ error }: { error: unknown }) {
           ? error.message
           : 'Reload the page to try again.'}
       </p>
+      <Button
+        className="mt-6 h-12 px-6 text-base"
+        onClick={() => window.location.reload()}
+      >
+        Reload
+      </Button>
     </main>
   )
 }
