@@ -267,7 +267,6 @@ lastReaction.latest.itemId is itemId in items lastReaction.latest, spread
 lastReaction.latest.isAtToys is status in activities lastReaction.latest, flag, spread
 lastReaction.latest.happenedAt is startedAt in activities lastReaction.latest, spread
 learned.item.itemId is itemId in items learned.item
-mat.box.fromFlat is amount in levels mat.box.fromFlat
 milestones.reached.name is name in activities milestones.reached
 milestones.reached.happenedAt is startedAt in activities milestones.reached
 milestones.sticker.name is name in activities milestones.sticker
@@ -515,9 +514,6 @@ visits.guest.neighbourFlat is amount in levels visits.guest.neighbourFlat, sprea
 visits.guest.happenedAt is startedAt in activities visits.guest, spread
 visits.rangAtNeighbours.neighbourFlat is amount in levels visits.rangAtNeighbours.neighbourFlat, spread
 visits.rangAtNeighbours.happenedAt is startedAt in activities visits.rangAtNeighbours, spread
-visits.toNeighbours.neighbourHouseholdId is name in activities visits.toNeighbours, spread
-visits.toNeighbours.neighbourFlat is amount in levels visits.toNeighbours.neighbourFlat, spread
-visits.toNeighbours.happenedAt is startedAt in activities visits.toNeighbours, spread
 walkies.walk.code is name in activities walkies.walk, spread
 walkies.walk.startedAt is startedAt in activities walkies.walk, spread
 walkies.walk.how is status in activities walkies.walk, spread

@@ -220,7 +220,6 @@ import type * as lib_rows_inventory from "../lib/rows/inventory.js";
 import type * as lib_rows_kitchen from "../lib/rows/kitchen.js";
 import type * as lib_rows_lastReaction from "../lib/rows/lastReaction.js";
 import type * as lib_rows_learned from "../lib/rows/learned.js";
-import type * as lib_rows_mat from "../lib/rows/mat.js";
 import type * as lib_rows_milestones from "../lib/rows/milestones.js";
 import type * as lib_rows_museum from "../lib/rows/museum.js";
 import type * as lib_rows_needs from "../lib/rows/needs.js";
@@ -550,7 +549,6 @@ declare const fullApi: ApiFromModules<{
   "lib/rows/kitchen": typeof lib_rows_kitchen;
   "lib/rows/lastReaction": typeof lib_rows_lastReaction;
   "lib/rows/learned": typeof lib_rows_learned;
-  "lib/rows/mat": typeof lib_rows_mat;
   "lib/rows/milestones": typeof lib_rows_milestones;
   "lib/rows/museum": typeof lib_rows_museum;
   "lib/rows/needs": typeof lib_rows_needs;
