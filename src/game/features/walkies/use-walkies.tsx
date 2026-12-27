@@ -21,7 +21,7 @@ import type { Spot } from '../../world/spot'
 import { canStand, mover, useRide, walker } from '../../world/walker'
 import { useWash } from '../bath/use-bath'
 import { kindOf } from '../../../../convex/lib/rental'
-import { isSeat } from '../driving/car'
+import { isInCar } from '../driving/car'
 import { didShady } from '../people/shady'
 import type { Additions, FeatureGame, MapPin } from '../feature'
 import { bodyOf } from '../people/folk'
@@ -243,7 +243,7 @@ export function useWalkies(game: FeatureGame | null): Additions | null {
   const hasHand =
     beside !== null &&
     !isRiding &&
-    !isSeat(beside.gesture?.id) &&
+    !isInCar(beside.gesture?.id) &&
     !kindOf(beside.gesture?.id)
   const touches =
     holds &&

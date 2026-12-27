@@ -33,6 +33,7 @@ import { petAt } from './petAt.ts'
 import { players } from './players.ts'
 import { police } from './police.ts'
 import { post } from './post.ts'
+import { racing } from './racing.ts'
 import { rental } from './rental.ts'
 import { settle } from './settle.ts'
 import { sleep } from './sleep.ts'
@@ -80,6 +81,7 @@ export const PARTS = {
   players,
   police,
   post,
+  racing,
   rental,
   settle,
   sleep,

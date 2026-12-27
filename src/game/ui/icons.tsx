@@ -221,6 +221,11 @@ export const CarIcon = (props: IconProps) => (
     <circle cx="17" cy="17" r="2" />
   </Icon>
 )
+export const FlagIcon = (props: IconProps) => (
+  <Icon {...props}>
+    <path d="M5 21V4h14v10H5M12 4v10M5 9h14" />
+  </Icon>
+)
 export const BikeIcon = (props: IconProps) => (
   <Icon {...props}>
     <circle cx="6" cy="16" r="3.8" />

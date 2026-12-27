@@ -47,10 +47,13 @@ export const roughAt = ({ x, z }: { x: number; z: number }) =>
 const WHEELS = [AXLES.front, AXLES.back].flatMap((ahead) =>
   [-0.75, 0.75].map((left) => [left, ahead] as const),
 )
-export function limitFor(car: Moving) {
+export function limitFor(
+  car: Moving,
+  speeds: Record<Surface, number> = TOP_SPEEDS,
+) {
   const limits = WHEELS.map(([left, ahead]) => {
     const { x, z } = fromCar(car, left, ahead)
-    return TOP_SPEEDS[surfaceAt(x, z)]
+    return speeds[surfaceAt(x, z)]
   })
   return limits.reduce((sum, limit) => sum + limit, 0) / WHEELS.length
 }

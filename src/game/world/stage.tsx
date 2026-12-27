@@ -81,6 +81,7 @@ import { drunkNow, pictureTilt } from '../features/drinks/tipsy'
 import { carNow, carOf, isSeat, seated } from '../features/driving/car'
 import { holding } from '../features/fishing/rod'
 import { follow } from '../features/moves/movement'
+import { racing } from '../features/racing/cars'
 import { mounted } from '../features/rental/riders'
 import { isResting, readSignal } from '../features/moves/moves'
 import type { Signal } from '../features/moves/moves'
@@ -210,7 +211,9 @@ export const ownMotion = (place: Place) => ({
   rest: place === 'flat' ? rimFor('own', walker) : null,
   seat: under(place, walker, mover.doing),
   floor: floorUnder(place, walker),
-  ...(seated(mover.doing?.id) ?? aboard(mover.doing?.id, walker)),
+  ...(seated(mover.doing?.id) ??
+    racing('you', mover.doing?.id) ??
+    aboard(mover.doing?.id, walker)),
   ...holding('you', mover.doing?.id),
   ...(place === 'town' && mounted('you')),
   touch: touches.own,
@@ -837,6 +840,7 @@ export function PartnerBody({
       seat,
       floor,
       ...(seated(signal.doing?.id, car()) ??
+        racing(rod, signal.doing?.id) ??
         aboard(signal.doing?.id, target.current)),
       ...holding(rod, signal.doing?.id),
       ...(place === 'town' && mounted(rod)),

@@ -150,7 +150,7 @@ export function Hud({
                   <meter.Icon className="size-5.5" />
                   <span className="sr-only">{meter.label}</span>
                   {meter.time}
-                  <span className="ml-1.5">{meter.price}</span>
+                  <span className="ml-1.5 empty:hidden">{meter.price}</span>
                 </p>
               )}
             </div>

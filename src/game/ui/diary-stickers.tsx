@@ -142,7 +142,7 @@ const PICTURES: ReadonlyArray<[ReactNode, ReadonlyArray<string>]> = [
   [STORM, ['anger', 'trouble', 'leak']],
   [BIN, ['trash', 'pile']],
   [PRESENT, ['gift', 'find']],
-  [WHEEL, ['rental', 'driving', 'repair']],
+  [WHEEL, ['rental', 'driving', 'racing', 'repair']],
   [STICKERS.wages, ['shift']],
   [STICKERS.dinner, ['dinner']],
   [STICKERS.loved, ['meal']],

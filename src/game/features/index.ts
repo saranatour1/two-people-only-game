@@ -31,6 +31,7 @@ import { offices } from './offices'
 import { asNew, isAwake, isInside, offName, park } from './park'
 import { people } from './people'
 import { police } from './police'
+import { racing } from './racing'
 import { rental } from './rental'
 import { post } from './post'
 import { settle } from './settle'
@@ -74,6 +75,7 @@ const FEATURES = {
   drinks,
   friday,
   driving,
+  racing,
   fishing,
   walkies,
   tiergarten,

@@ -57,6 +57,7 @@ export type Ride = {
   }
   view?: (aside: number, down: number) => View
   keys?: Record<string, () => void>
+  left?: () => void
 }
 export type View = {
   eye: Vector3
@@ -124,8 +125,10 @@ function takeSeat(next: Seat | null) {
 
 function takeRide(next: Ride | null) {
   if (ride === next) return
+  const before = ride
   ride = next
   seatWatchers.forEach((tell) => tell())
+  before?.left?.()
 }
 
 export function standAt({

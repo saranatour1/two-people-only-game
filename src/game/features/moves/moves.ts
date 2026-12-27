@@ -55,6 +55,8 @@ export const MOVES = {
   sleepwalk: { clip: 'Idle', pose: 'sleepwalk', loops: true, walks: true },
   drive: { clip: 'Sit', pose: 'wheel', loops: true, quick: true },
   ride: { clip: 'Sit', loops: true, quick: true },
+  'race-red': { clip: 'Sit', pose: 'wheel', loops: true, quick: true },
+  'race-blue': { clip: 'Sit', pose: 'wheel', loops: true, quick: true },
   'e-bike': { clip: 'Idle', loops: true, quick: true },
   'e-scooter': { clip: 'Idle', loops: true, quick: true },
   bike: { clip: 'Idle', loops: true, quick: true },
