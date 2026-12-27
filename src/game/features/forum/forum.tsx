@@ -1,5 +1,6 @@
 import { cn } from 'cn'
-import { useMutation, usePaginatedQuery, useQuery } from 'convex/react'
+import { useMutation } from 'convex/react'
+import { usePaginatedQuery, useQuery } from '../../use-query'
 import type { FunctionReturnType } from 'convex/server'
 import { useEffect, useRef, useState } from 'react'
 import { api } from '~/lib/api'

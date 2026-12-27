@@ -1,4 +1,4 @@
-import { usePaginatedQuery } from 'convex/react'
+import { usePaginatedQuery } from '../use-query'
 import type { FunctionReturnType } from 'convex/server'
 import type { ReactNode } from 'react'
 import { api } from '~/lib/api'

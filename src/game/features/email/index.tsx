@@ -1,4 +1,4 @@
-import { useQuery } from 'convex/react'
+import { useQuery } from '../../use-query'
 import { api } from '~/lib/api'
 import { EnvelopeIcon } from '../../ui/icons'
 import type { Feature } from '../feature'

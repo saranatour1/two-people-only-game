@@ -1,4 +1,5 @@
-import { useMutation, useQuery } from 'convex/react'
+import { useMutation } from 'convex/react'
+import { useQuery } from '../../use-query'
 import { lazy, useEffect, useRef, useState } from 'react'
 import { api } from '~/lib/api'
 import { isHere } from '../../../../convex/lib/arrivals'

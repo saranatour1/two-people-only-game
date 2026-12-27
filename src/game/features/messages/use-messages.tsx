@@ -1,4 +1,4 @@
-import { useQuery } from 'convex/react'
+import { useQuery } from '../../use-query'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { api } from '~/lib/api'
 import { onDemand } from '../../ui/on-demand'

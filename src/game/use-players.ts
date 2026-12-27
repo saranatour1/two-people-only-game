@@ -1,4 +1,4 @@
-import { useQuery } from 'convex/react'
+import { useQuery } from './use-query'
 import type { FunctionReturnType } from 'convex/server'
 import { api } from '~/lib/api'
 import { doing } from '../../convex/lib/doing'
