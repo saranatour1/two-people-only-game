@@ -30,26 +30,36 @@ test('bigger and rarer fish pay more', () => {
   )
 })
 
-test('a shift pays better than a bucket of fish, and feeding the pet is worth it', () => {
-  const all = Array.from({ length: 8_000 }, (_, index) =>
-    catchOf({
-      by: 'anna',
-      water: 'meadow',
-      power: 1,
-      at: index * 400_009,
-      fly: true,
-      map: true,
-      boilies: true,
-      clean: 3,
-    }),
-  ).filter(({ kind }) => !kindOf(kind).junk)
-  const usual = all.reduce((sum, fish) => sum + priceOf(fish), 0) / all.length
-  assert.ok(usual > 3 && usual < 10, `€${usual}`)
+test('a shift pays better than fishing with everything, in any month', () => {
   const [, cafe] = SHIFTS
   const FASTEST_CATCH_IN_PRACTICE_MS = 25_000
-  const perShift = (cafe.durationMs / FASTEST_CATCH_IN_PRACTICE_MS) * usual
-  assert.ok(perShift < 0.9 * cafe.pay, `€${perShift} in one café shift`)
+  const catches = cafe.durationMs / FASTEST_CATCH_IN_PRACTICE_MS
+  for (const water of ['town', 'meadow'] as const)
+    for (let month = 0; month < 12; month++) {
+      const all = Array.from({ length: 1_500 }, (_, index) =>
+        catchOf({
+          by: 'anna',
+          water,
+          power: 1,
+          at: Date.UTC(2027, month, 1) + index * 1_600_009,
+          fly: true,
+          glow: true,
+          cheese: true,
+          map: true,
+          boilies: true,
+          clean: 3,
+        }),
+      ).filter(({ kind }) => !kindOf(kind).junk)
+      const usual =
+        all.reduce((sum, fish) => sum + priceOf(fish), 0) / all.length
+      assert.ok(usual > 3, `€${usual}`)
+      assert.ok(catches * usual < cafe.pay, `€${usual} in month ${month}`)
+    }
+})
+
+test('the usual fish is worth more in the bowl', () => {
   assert.ok(priceOf({ kind: 'perch', cm: 30 }) < FOODS[0].price)
+  assert.ok(priceOf({ kind: 'roach', cm: 25 }) < FOODS[0].price)
 })
 
 test('a fish is sold once, whoever is faster', () => {

@@ -1161,8 +1161,8 @@ export function filletsOf(fish: Catch) {
   } as const
 }
 
-const PRICE = { least: 2, perRootOfKilo: 2.5 }
-const RARITY = { usual: 4, least: 0.6, most: 3 }
+const PRICE = { least: 2, perRootOfKilo: 2 }
+const RARITY = { usual: 4, least: 0.6, most: 2.5 }
 export function priceOf(fish: Catch) {
   const { often } = kindOf(fish.kind)
   const rare = Math.min(
