@@ -125,10 +125,14 @@
  * a phone gets a page taller than the screen, with the game fixed in front of
  * it, so one swipe up does that and moves nothing else. Once the bar is gone,
  * the game no longer scrolls the page, so a thumb cannot bring it back.
+ *
+ * Chromium leaves the bar where it is until the page is up to three bars away
+ * from its top, and does the same near its bottom. So the page is far longer
+ * than any swipe.
  */
 @variant sideways {
   .swipes-bar-away {
-    height: calc(100lvh + 4rem);
+    height: calc(100lvh + 1000rem);
   }
   .swipes-bar-away > * {
     container-type: size;
