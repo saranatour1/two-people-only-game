@@ -1,4 +1,5 @@
 import {
+  LAST_ONE_HAS_MS,
   formatLap,
   isRunning,
   isWaiting,
@@ -16,6 +17,7 @@ export function phaseOf(
   me: UserId,
   now: number,
   satDownAt = 0,
+  isPartnerDriving = true,
 ): Phase {
   const { startsAt, endedAt } = state
   const round = Object.hasOwn(state.rounds, me) ? state.rounds[me] : null
@@ -24,11 +26,22 @@ export function phaseOf(
   if (round.gaveUp) return 'free'
   if (endedAt !== undefined || !isRunning(state, now))
     return (endedAt ?? now) < satDownAt ? 'free' : 'over'
-  if (round.timeMs !== undefined) return 'done'
+  if (round.timeMs !== undefined) {
+    if (isPartnerDriving) return 'done'
+    return startsAt! + round.timeMs < satDownAt ? 'free' : 'over'
+  }
   return now < startsAt! ? 'countdown' : 'racing'
 }
 
-type Partner = { id: UserId; name: string; colour: Colour | null }
+type Partner = {
+  id: UserId
+  name: string
+  colour: Colour | null
+  online: boolean
+}
+
+export const isDriving = (partner: Partner | null) =>
+  partner !== null && partner.online && partner.colour !== null
 
 export function news(
   state: State,
@@ -38,7 +51,7 @@ export function news(
   now: number,
   satDownAt = 0,
 ): string | null {
-  const phase = phaseOf(state, me, now, satDownAt)
+  const phase = phaseOf(state, me, now, satDownAt, isDriving(partner))
   const name = partner?.name ?? 'Your partner'
   if (phase === 'waiting')
     return partner?.colour
@@ -50,10 +63,13 @@ export function news(
   if (phase === 'racing')
     return theirs?.timeMs === undefined
       ? null
-      : `${name} is there. ${formatLap(theirs.timeMs)}.`
+      : `${name} is there. ${formatLap(theirs.timeMs)}. You get ${LAST_ONE_HAS_MS / 1000} more seconds.`
   if (phase === 'done') return `${formatLap(mine!)}. ${name} is still driving.`
   if (phase !== 'over') return null
-  if (mine === undefined) return 'The race is over. Nobody got there in time.'
+  if (mine === undefined)
+    return theirs?.timeMs === undefined
+      ? 'The race is over. Nobody got there in time.'
+      : `The race is over. ${name} won in ${formatLap(theirs.timeMs)}.`
   if (!theirs) {
     const best = state.scores[me]?.bestMs ?? mine
     return best < mine
