@@ -13,6 +13,7 @@ export const view = homeView((home) => {
       shiftEndsAt: home.shiftEnds[_id] ?? null,
       asleepSince: player?.asleepSince ?? null,
       health: player?.health ?? MAX_HEALTH,
+      food: player?.food ?? null,
     }
   })
 })

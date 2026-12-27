@@ -11,10 +11,11 @@ import * as cooking from '../lib/cooking'
 import { MEAL_EASES_ANGER, msUntilHungry, isTogether } from '../lib/doner'
 import { logEvent, scheduleNeedAlarm } from '../lib/house'
 import { mutation } from '../lib/functions'
+import { FILLS } from '../lib/food'
 import * as rules from '../lib/kitchen'
 import { requirePet } from '../lib/pet'
 import { addArmfulToPan, nextStepTip } from '../lib/recipes'
-import { heal } from '../lib/players'
+import { feed, heal } from '../lib/players'
 import { residentsOf } from '../lib/residents'
 import { leftWhenEaten, leftOfDish } from '../lib/trash'
 import { jobDone } from './settle'
@@ -335,6 +336,7 @@ const eat = mutation({
     const good = meal.how === 'good' || meal.how === 'perfect'
     const extra = set && good ? cooking.SET_TABLE_BONUS : 0
     if (health > 0) await heal(ctx, user._id, health + extra)
+    await feed(ctx, user._id, good ? FILLS.dinner : FILLS.badDinner)
     await refresh(
       ctx,
       { userId: user._id, householdId: household._id },

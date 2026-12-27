@@ -34,6 +34,11 @@ async function moveTimes(
     (house) => {
       const { needs, care, sleep, players, rental } = house
       const { food, fun } = needs
+      const eaters = Object.entries(players ?? {}).map(([id, one]) => {
+        if (!one.food) return [id, one]
+        const at = move.energy(one.food.at, one.asleepSince ?? now)
+        return [id, { ...one, food: { ...one.food, at } }]
+      })
       const sleepers = Object.entries(sleep?.players ?? {}).map(([id, one]) => {
         const { energy } = one
         if (!energy) return [id, one]
@@ -64,6 +69,7 @@ async function moveTimes(
             ),
           },
         }),
+        ...(players && { players: Object.fromEntries(eaters) }),
         ...(sleep && {
           sleep: { ...sleep, players: Object.fromEntries(sleepers) },
         }),

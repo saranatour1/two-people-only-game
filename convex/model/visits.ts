@@ -9,12 +9,13 @@ import { doingOf, doingOnceBack } from '../lib/doing'
 import { msUntilHungry } from '../lib/doner'
 import type { Resident } from '../lib/features'
 import { mutation, query } from '../lib/functions'
+import { FILLS } from '../lib/food'
 import { homeView } from '../lib/homeView'
 import { logEvent } from '../lib/house'
 import { FOOD, eatenFrom, stockOf, withStock } from '../lib/kitchen'
 import { petPlace, requirePet } from '../lib/pet'
 import { findPetLook } from '../lib/petLooks'
-import { heal } from '../lib/players'
+import { feed, heal } from '../lib/players'
 import { residentsOf } from '../lib/residents'
 import { leftWhenEaten } from '../lib/trash'
 import * as rules from '../lib/visits'
@@ -162,9 +163,11 @@ async function hasEatenThere(
   host: Household,
   who: Resident,
   { health, energy }: { health: number; energy: number },
+  fills: number,
   what: string,
 ) {
   if (health > 0) await heal(ctx, who.userId, health)
+  await feed(ctx, who.userId, fills)
   await refresh(ctx, who, energy)
   await hasEaten(ctx, who.householdId, who.userId)
   await logEvent(ctx, host._id, `A guest ate ${what}.`, { kind: 'visit' })
@@ -181,7 +184,7 @@ const snack = mutation({
     await patchHousehold(ctx, host, { kitchen: left })
     await addTrash(ctx, host._id, ...leftWhenEaten(left, [food]))
     const what = `some of your ${FOOD[food].name.toLowerCase()}`
-    await hasEatenThere(ctx, host, who, rules.SNACKS[food], what)
+    await hasEatenThere(ctx, host, who, rules.SNACKS[food], FILLS.snack, what)
     return null
   },
 })
@@ -197,7 +200,9 @@ const dine = mutation({
       throw new ConvexError('There is nothing on the table.')
     await patchHousehold(ctx, host, { kitchen: eatenFrom(kitchen, place) })
     const what = `a portion of your ${cookedName(meal.dish)}`
-    await hasEatenThere(ctx, host, who, MEAL_DOES[meal.how], what)
+    const does = MEAL_DOES[meal.how]
+    const fills = does.health > 0 ? FILLS.dinner : FILLS.badDinner
+    await hasEatenThere(ctx, host, who, does, fills, what)
     return null
   },
 })

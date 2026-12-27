@@ -377,6 +377,8 @@ players.condition.collapsedAt is startedAt in activities players.condition.colla
 players.condition.hospitalEndsAt is startedAt in activities players.condition.hospitalEndsAt, spread
 players.condition.deathEndsAt is startedAt in activities players.condition.deathEndsAt, spread
 players.condition.jailEndsAt is startedAt in activities players.condition.jailEndsAt, spread
+players.food.level is amount in levels players.food.level
+players.food.measuredAt is measuredAt in levels players.food.level
 players.offence.name is name in activities players.offence
 players.offence.happenedAt is startedAt in activities players.offence
 police.visit.happenedAt is startedAt in activities police.visit, spread

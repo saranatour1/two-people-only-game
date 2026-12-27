@@ -16,6 +16,9 @@ export const players = definePart<Players, typeof rows>({
         jailEndsAt: player.jailUntil,
       })),
     ),
+    food: ofUsers(all, (player) => player).flatMap(({ userId, food }) =>
+      food ? [{ userId, level: food.level, measuredAt: food.at }] : [],
+    ),
     offence: ofUsers(all, (player) => player).flatMap(
       ({ userId, offences = [] }) =>
         offences.map(({ kind, at }, position) => ({
@@ -26,11 +29,13 @@ export const players = definePart<Players, typeof rows>({
         })),
     ),
   }),
-  fromRows: ({ condition, offence }) =>
-    forEachUser([condition, offence], (isTheirs) => {
+  fromRows: ({ condition, food, offence }) =>
+    forEachUser([condition, food, offence], (isTheirs) => {
       const times = condition.find(isTheirs)
+      const eaten = food.find(isTheirs)
       return {
         health: times?.health,
+        food: eaten && { level: eaten.level, at: eaten.measuredAt },
         asleepSince: times?.asleepSince,
         downAt: times?.collapsedAt,
         hospitalUntil: times?.hospitalEndsAt,

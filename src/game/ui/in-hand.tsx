@@ -114,7 +114,7 @@ function InHandBar({
       aria-label={inBag ? 'In your bag' : 'In your hands'}
       className={cn(
         card,
-        'absolute bottom-5 left-1/2 z-20 flex max-w-[calc(100vw-32rem)] -translate-x-1/2 items-center gap-3.5 px-3.5 py-3 max-md:bottom-28 max-md:w-max max-md:max-w-[calc(100vw-2rem)]',
+        'absolute bottom-5 left-1/2 z-20 flex max-w-[calc(100vw-32rem)] -translate-x-1/2 items-center gap-3.5 px-3.5 py-3 max-md:bottom-54 max-md:w-max max-md:max-w-[calc(100vw-2rem)]',
         className,
       )}
     >

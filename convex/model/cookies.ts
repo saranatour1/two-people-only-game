@@ -8,6 +8,7 @@ import {
   howValidator,
 } from '../lib/cookies'
 import { mutation } from '../lib/functions'
+import { FILLS } from '../lib/food'
 import { logEvent } from '../lib/house'
 import {
   afterBrokenCookies,
@@ -15,7 +16,7 @@ import {
   isFurious,
   afterSmallFavour,
 } from '../lib/people'
-import { heal } from '../lib/players'
+import { feed, heal } from '../lib/players'
 import {
   inWordsOfFlat,
   knownTo,
@@ -70,6 +71,7 @@ const bringIn = mutation({
     await remember(ctx, household, user._id, 'grandma', afterSmallFavour(known))
     await patchTown(ctx, household, () => ({ cookies: { goneAt: now } }))
     await heal(ctx, user._id, COOKIE_HEALS)
+    await feed(ctx, user._id, FILLS.cookie)
     await logEvent(
       ctx,
       household._id,

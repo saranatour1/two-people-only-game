@@ -23,6 +23,8 @@ import {
   findItem,
   needLevel,
 } from '../../convex/lib/catalog'
+import { foodLevel } from '../../convex/lib/food'
+import { MAX_HEALTH } from '../../convex/lib/health'
 import { defaultLook } from '../../convex/lib/look'
 import { PET_LOOKS } from '../../convex/lib/petLooks'
 import type { Renamed } from '../../convex/lib/names'
@@ -484,6 +486,17 @@ export function Game() {
     'kitchen',
     home ? { householdId: home.house._id } : 'skip',
   )
+  const conditions = useHome(
+    'players',
+    home ? { householdId: home.house._id } : 'skip',
+  )
+  const conditionOf = (id: string | undefined) => {
+    const one = conditions?.find(({ _id }) => _id === id)
+    return {
+      health: one?.health ?? MAX_HEALTH,
+      food: foodLevel(one?.food, one?.asleepSince, now),
+    }
+  }
   const post = useHome('post', home ? { householdId: home.house._id } : 'skip')
   const tonight = useHome(
     'favourite',
@@ -822,9 +835,15 @@ export function Game() {
             main.current?.focus()
           },
         }
+  const you = home && {
+    look,
+    second: home.house.players[1]?._id === home.me._id,
+    ...conditionOf(home.me._id),
+  }
   const hud = (house: House) => ({
     house,
     partner: others,
+    partnerHealth: conditionOf(others?.id).health,
     place,
     ...list,
     prize: tonight?.last === null ? prizeOf(house.petName) : null,
@@ -1044,8 +1063,13 @@ export function Game() {
           {!covered && added.call}
         </TouchHud>
       )}
-      {home && !deciding && !touch && (
-        <Hud {...hud(home.house)} phoneOpen={sheet === 'phone'} beckon={beckon}>
+      {home && you && !deciding && !touch && (
+        <Hud
+          {...hud(home.house)}
+          you={you}
+          phoneOpen={sheet === 'phone'}
+          beckon={beckon}
+        >
           {!covered && added.call}
         </Hud>
       )}
@@ -1078,6 +1102,7 @@ export function Game() {
         !added.panel && (
           <TouchControls
             house={home?.house ?? null}
+            you={you}
             offer={offer}
             walked={walked}
             carrying={carrying}

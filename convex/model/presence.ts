@@ -9,6 +9,7 @@ import { requireUserId } from '../lib/access'
 import { CHECK_IN_LASTS_MS } from '../lib/checkIn'
 import type { Resident } from '../lib/features'
 import { internalMutation, mutation } from '../lib/functions'
+import { feed } from '../lib/players'
 import { patchRoom } from '../lib/rooms'
 import { PUT_TO_BED_AFTER_MS } from '../lib/sleep'
 import { endVisit, sendAllOut } from '../lib/visiting'
@@ -55,6 +56,7 @@ export async function arrive(
       householdId: household._id,
     })
   }
+  if (!household.players?.[userId]?.food) await feed(ctx, userId, 0)
   await runClock(ctx, household)
   await awaitEvent(ctx, household, wasEmpty)
 }

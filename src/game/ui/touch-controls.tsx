@@ -6,7 +6,8 @@ import type { Additions, Beckoning, Icon } from '../features/feature'
 import { PawIcon } from '../features/walkies/icons'
 import type { House } from '../types'
 import { push, stopWalking, takeStick } from '../world/walker'
-import { card } from './hud'
+import { OwnCard, card } from './hud'
+import type { You } from './hud'
 import { BoxIcon, CrossIcon, HandsIcon, MapIcon, PhoneIcon } from './icons'
 import { ItemPicture } from './item-picture'
 import type { Offered } from './offer'
@@ -17,6 +18,7 @@ const focusRing =
 
 export function TouchControls({
   house,
+  you,
   offer,
   walked,
   carrying,
@@ -29,6 +31,7 @@ export function TouchControls({
   onPutBack,
 }: {
   house: House | null
+  you: You | null
   offer: Offered | null
   walked: boolean
   carrying: string | null
@@ -44,6 +47,11 @@ export function TouchControls({
     <div onContextMenu={(event) => event.preventDefault()}>
       <Stick walked={walked} />
       <div className="pointer-events-none absolute right-4 bottom-6 z-20 flex flex-col items-end gap-4 select-none *:pointer-events-auto">
+        {you && !offer?.open && (
+          <div className={cn(chatOpen && 'max-md:portrait:hidden')}>
+            <OwnCard you={you} small />
+          </div>
+        )}
         {offer?.open ? (
           <Choices {...offer} />
         ) : (

@@ -7,8 +7,9 @@ import { learn } from '../lib/cookbook'
 import * as rules from '../lib/doner'
 import type { Hooks } from '../lib/features'
 import { mutation } from '../lib/functions'
+import { FILLS } from '../lib/food'
 import { logEvent } from '../lib/house'
-import { heal } from '../lib/players'
+import { feed, heal } from '../lib/players'
 import { partnerWithin } from '../lib/residents'
 import { refresh } from './sleep'
 import { addTrash } from './trash'
@@ -118,6 +119,7 @@ const eat = mutation({
     const who = { userId: user._id, householdId: household._id }
     const does = rules.isWarm(doner, now) ? rules.WARM : rules.COLD
     await heal(ctx, user._id, does.health)
+    await feed(ctx, user._id, FILLS.doner)
     await refresh(ctx, who, does.energy)
 
     const partner = await partnerBeside(ctx, household, user)

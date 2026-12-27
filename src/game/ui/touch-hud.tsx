@@ -12,7 +12,7 @@ import type { FeatureIcon, Icon } from '../features/feature'
 import { useNow } from '../use-now'
 import { Bar } from './bar'
 import { Face } from './face'
-import { Need, Portrait, Task, Wishes, card, whereIs } from './hud'
+import { Health, Need, Portrait, Task, Wishes, card, whereIs } from './hud'
 import type { Hud } from './hud'
 import {
   BoxIcon,
@@ -31,6 +31,7 @@ import { formatCount, formatGameDay, formatGameTime } from '~/lib/format'
 export function TouchHud({
   house,
   partner,
+  partnerHealth,
   place,
   next,
   others,
@@ -45,7 +46,7 @@ export function TouchHud({
   onChat,
   onRenewCode,
   children,
-}: Omit<ComponentProps<typeof Hud>, 'beckon' | 'phoneOpen'> & {
+}: Omit<ComponentProps<typeof Hud>, 'you' | 'beckon' | 'phoneOpen'> & {
   unread: number
   onChat: () => void
 }) {
@@ -54,7 +55,10 @@ export function TouchHud({
   const fun = needLevel('fun', house.needs.fun, now)
   return (
     <div className="pointer-events-none absolute inset-x-3 top-3 z-20 grid justify-items-start gap-3 select-none *:pointer-events-auto landscape:max-w-md">
-      <div data-over-map className="flex items-start gap-2">
+      <div
+        data-over-map
+        className={cn('flex items-start gap-2', partner && 'portrait:min-h-20')}
+      >
         <div className="flex items-center">
           <Portrait
             className={cn(
@@ -135,6 +139,7 @@ export function TouchHud({
         ) : partner ? (
           <PartnerButton
             {...{ partner, mood, unread, onChat }}
+            health={partnerHealth}
             second={house.players[0]?._id !== partner.id}
             says={whereIs(partner, place, now)}
           />
@@ -148,6 +153,7 @@ export function TouchHud({
 
 function PartnerButton({
   partner,
+  health,
   second,
   says,
   mood,
@@ -155,6 +161,7 @@ function PartnerButton({
   onChat,
 }: {
   partner: NonNullable<ComponentProps<typeof Hud>['partner']>
+  health: number
   second: boolean
   says: string | null
   mood: ComponentProps<typeof Hud>['mood']
@@ -181,7 +188,11 @@ function PartnerButton({
         <Portrait
           className={cn(
             'size-14',
-            angry ? 'bg-destructive' : second ? 'bg-second' : 'bg-primary',
+            angry || health <= NEED_ALARM_LEVEL
+              ? 'bg-destructive'
+              : second
+                ? 'bg-second'
+                : 'bg-primary',
           )}
         >
           <Face look={partner.look} className="size-full translate-y-1" />
@@ -192,17 +203,25 @@ function PartnerButton({
           </span>
         )}
       </span>
-      {line && (
-        <span
-          className={cn(
-            card,
-            'relative -mt-4 max-w-full truncate rounded-full px-2.5 py-0.5 text-xs font-bold tabular-nums',
-            angry && 'text-destructive',
-          )}
-        >
-          {line}
-        </span>
-      )}
+      <span
+        className={cn(
+          card,
+          'relative grid max-w-full justify-items-end rounded-xl px-2 py-0.5',
+          line ? '-mt-4' : '-mt-2',
+        )}
+      >
+        {line && (
+          <span
+            className={cn(
+              'max-w-full truncate text-xs font-bold tabular-nums',
+              angry && 'text-destructive',
+            )}
+          >
+            {line}
+          </span>
+        )}
+        <Health level={health} bar="w-9" />
+      </span>
     </button>
   )
 }

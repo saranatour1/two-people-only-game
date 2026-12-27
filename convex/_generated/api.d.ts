@@ -107,6 +107,7 @@ import type * as lib_favourite from "../lib/favourite.js";
 import type * as lib_features from "../lib/features.js";
 import type * as lib_fishing from "../lib/fishing.js";
 import type * as lib_flatmates from "../lib/flatmates.js";
+import type * as lib_food from "../lib/food.js";
 import type * as lib_forum from "../lib/forum.js";
 import type * as lib_forumLines from "../lib/forumLines.js";
 import type * as lib_friendship from "../lib/friendship.js";
@@ -446,6 +447,7 @@ declare const fullApi: ApiFromModules<{
   "lib/features": typeof lib_features;
   "lib/fishing": typeof lib_fishing;
   "lib/flatmates": typeof lib_flatmates;
+  "lib/food": typeof lib_food;
   "lib/forum": typeof lib_forum;
   "lib/forumLines": typeof lib_forumLines;
   "lib/friendship": typeof lib_friendship;
