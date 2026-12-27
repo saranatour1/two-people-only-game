@@ -5,8 +5,8 @@ import {
   useConvexAuth,
   useConvexConnectionState,
   useMutation,
-  useQuery,
 } from 'convex/react'
+import { useNeededQuery, useQuery } from './use-query'
 import {
   Suspense,
   lazy,
@@ -168,7 +168,7 @@ export function Game() {
   const { current, isLive } = known
   const { join: joinCode } = route.useSearch()
   const navigate = route.useNavigate()
-  const invite = useQuery(
+  const invite = useNeededQuery(
     api.households.invite,
     joinCode ? { joinCode } : 'skip',
   )
