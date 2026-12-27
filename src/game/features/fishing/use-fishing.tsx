@@ -389,7 +389,6 @@ export function useFishing(game: FeatureGame | null): Additions | null {
     ],
     sheet: game.isOpen ? (
       <Book
-        now={now}
         petName={petName}
         fishing={kept}
         wallet={house.wallet}

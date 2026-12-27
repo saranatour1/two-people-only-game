@@ -27,12 +27,12 @@ import { Bar } from '../../ui/bar'
 import { BarButton } from '../../ui/bar-button'
 import { Sheet } from '../../ui/sheet'
 import { useAction } from '../../use-action'
+import { useNow } from '../../use-now'
 import { CatchPicture } from './picture'
 import { formatLong, verdictOn } from './words'
 import { formatCount } from '~/lib/format'
 
 export function Book({
-  now,
   petName,
   fishing,
   wallet,
@@ -42,7 +42,6 @@ export function Book({
   nameOf,
   onClose,
 }: {
-  now: number
   petName: string
   fishing: Fishing
   wallet: number
@@ -83,25 +82,17 @@ export function Book({
         </ul>
       </section>
       <River trash={trash} />
-      <Outside now={now} />
+      <Outside />
       <h3 className="mb-2 text-lg font-black">Fish</h3>
       <ul className="grid grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))] gap-3">
         {FISH_IDS.map((id) => (
-          <Page
-            key={id}
-            {...{ id, now, petName, nameOf, tackle }}
-            page={book[id]}
-          />
+          <Page key={id} {...{ id, petName, nameOf, tackle }} page={book[id]} />
         ))}
       </ul>
       <h3 className="mt-6 mb-2 text-lg font-black">Trash</h3>
       <ul className="grid grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))] gap-3">
         {JUNK_IDS.map((id) => (
-          <Page
-            key={id}
-            {...{ id, now, petName, nameOf, tackle }}
-            page={book[id]}
-          />
+          <Page key={id} {...{ id, petName, nameOf, tackle }} page={book[id]} />
         ))}
       </ul>
     </Sheet>
@@ -275,8 +266,8 @@ const TIMES: Record<Season | Sky, string> = {
   snow: 'when it snows',
 }
 
-function Outside({ now }: { now: number }) {
-  const { season, sky } = outsideAt(now)
+function Outside() {
+  const { season, sky } = outsideAt(useNow())
   return (
     <section className="mb-6">
       <h3 className="mb-2 text-lg font-black">Season and weather</h3>
@@ -294,14 +285,12 @@ function Outside({ now }: { now: number }) {
 
 function Page({
   id,
-  now,
   page,
   petName,
   tackle,
   nameOf,
 }: {
   id: CatchId
-  now: number
   page: NonNullable<Fishing['book']>[string] | undefined
   petName: string
   tackle: ReadonlyArray<TackleId>
@@ -341,12 +330,15 @@ function Page({
           {!junk && <p className="text-sm">{clueOf(id)}</p>}
         </>
       )}
-      {bitesWellAt(id, now) && (
-        <p className="mt-1 text-sm font-bold">Bites well now</p>
-      )}
+      <BitesWell id={id} />
     </li>
   )
 }
+
+const BitesWell = ({ id }: { id: CatchId }) =>
+  bitesWellAt(id, useNow()) && (
+    <p className="mt-1 text-sm font-bold">Bites well now</p>
+  )
 
 function clueOf(id: CatchId) {
   const { home, season, sky, night, deep, salmon, old } = kindOf(id)
