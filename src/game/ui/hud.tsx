@@ -420,9 +420,12 @@ export function whereIs(
   {
     doing: { state, until },
     online,
+    place,
     spot,
-  }: Pick<Partner, 'doing' | 'online'> & { spot: { place: Place } | null },
-  place: Place | null,
+  }: Pick<Partner, 'doing' | 'online' | 'place'> & {
+    spot: { place: Place } | null
+  },
+  yours: Place | null,
   now: number,
 ): string | null {
   if (state === 'dead') return 'Dead for now'
@@ -433,8 +436,8 @@ export function whereIs(
   if (state === 'work') return 'At work'
   if (state === 'asleep') return 'Asleep'
   if (!online) return 'Away'
-  if (!spot || (spot.place === place && place !== 'town')) return null
-  return PLACES[spot.place]
+  if (!place || (spot?.place === yours && yours !== 'town')) return null
+  return PLACES[place]
 }
 
 function PartnerCard({
