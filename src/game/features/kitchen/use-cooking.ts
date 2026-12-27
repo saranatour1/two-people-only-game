@@ -12,7 +12,7 @@ import {
 } from '../../../../convex/lib/cooking'
 import { msUntilHungry } from '../../../../convex/lib/doner'
 import { isBottled } from '../../../../convex/lib/drinks'
-import { DIRTY_PAN_TEXT, isFood } from '../../../../convex/lib/kitchen'
+import { DIRTY_PAN_TEXT, isDish, isFood } from '../../../../convex/lib/kitchen'
 import type { FoodId, Kitchen } from '../../../../convex/lib/kitchen'
 import { addArmfulToPan, nextStepTip } from '../../../../convex/lib/recipes'
 import { useNow } from '../../use-now'
@@ -336,11 +336,7 @@ export function useCooking(
   const toWash = [dirty && !partnerHasPlates, greasy, bowlIsDirty].filter(
     Boolean,
   )
-  if (
-    !seat &&
-    toWash.length > 0 &&
-    (!carrying || (things.includes('plates') && dirty))
-  )
+  if (!seat && toWash.length > 0)
     spots.push({
       ...SHARED_PLACES.window,
       x: SINK_AT.x,
@@ -348,7 +344,7 @@ export function useCooking(
       name: 'Dirty dishes',
       id: 'wash-up',
       first: true,
-      leads: true,
+      leads: !carrying || things.some(isDish),
       label: 'Do the dishes',
       run: () => {
         if (busy) return

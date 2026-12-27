@@ -19,6 +19,7 @@ import {
 } from './icons'
 import { ItemPicture } from './item-picture'
 import type { Offered } from './offer'
+import { clickForSecondFinger } from './second-finger'
 import { pushed } from './stick'
 
 const focusRing =
@@ -57,6 +58,7 @@ export function TouchControls({
     <div onContextMenu={(event) => event.preventDefault()}>
       <Stick walked={walked} isLocked={work !== null} />
       <div
+        onPointerDown={clickForSecondFinger}
         className={cn(
           'pointer-events-none absolute right-4 bottom-4 z-20 flex flex-col items-end gap-3.5 select-none *:pointer-events-auto',
           offer?.open && 'sideways:flex-row',
