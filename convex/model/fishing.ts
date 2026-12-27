@@ -472,7 +472,7 @@ const sell = mutation({
     const what =
       fish.length > 1 || !rules.isCatch(kind)
         ? `${fish.length} fish`
-        : `a ${rules.kindOf(kind).name.toLowerCase()}`
+        : `the ${rules.kindOf(kind).name.toLowerCase()}`
     await logEvent(
       ctx,
       household._id,
