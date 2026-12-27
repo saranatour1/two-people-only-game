@@ -46,7 +46,7 @@ Players can add an email, confirm it from a link, and then sign in with a link t
 
 Set them with `npx convex env set RESEND_API_KEY`, which asks for the value, or in the Convex dashboard. Never commit them.
 
-The rest of the setup is in `wrangler.jsonc`. `cloudflare/worker.ts` answers for the relay, for invite links and for files that are gone, and `public/_headers` says what browsers may keep.
+The rest of the setup is in `wrangler.jsonc`. `cloudflare/worker.ts` answers for everything that is not a file: the relay, invite links, the other pages, and files that are gone, which must be a 404 that nobody keeps, and `public/_headers` says what browsers may keep.
 
 ## How it works
 
