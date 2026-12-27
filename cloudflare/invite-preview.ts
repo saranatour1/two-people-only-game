@@ -18,13 +18,16 @@ export type Pages = {
 
 const PATIENCE_MS = 2_000
 
+export const homePage = (request: Request, env: Pages) =>
+  env.ASSETS.fetch(new Request(new URL('/', request.url), request))
+
 export async function showInvite(
   request: Request,
   env: Pages,
 ): Promise<Response> {
   const code = new URL(request.url).pathname.slice(INVITE_PATH.length)
   const [page, invite] = await Promise.all([
-    env.ASSETS.fetch(request),
+    homePage(request, env),
     askFor(code, env),
   ])
   if (!invite) return page

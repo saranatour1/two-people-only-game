@@ -12,7 +12,9 @@
     "directory": "./dist/client",
     "binding": "ASSETS",
     "run_worker_first": ["/join/*"],
-    "not_found_handling": "single-page-application",
+    // The worker answers instead. Otherwise a file that is missing during a
+    // deploy gets the start page, and browsers keep that for a year.
+    "not_found_handling": "none",
   },
   "observability": {
     "enabled": false,
