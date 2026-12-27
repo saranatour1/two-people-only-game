@@ -3,6 +3,7 @@ import { test } from 'node:test'
 import type { Id } from '../_generated/dataModel'
 import {
   COUNTDOWN_MS,
+  LAST_ONE_HAS_MS,
   LONGEST_RACE_MS,
   NOTHING,
   colourOf,
@@ -142,4 +143,15 @@ test('who moves out leaves nothing behind', () => {
   const ended = conclude(finish(started, mia, 60_000, at(60))!, nobody, at(60))
   const { rounds, scores } = without(ended, mia)
   assert.deepEqual([Object.keys(rounds), Object.keys(scores)], [[tom], []])
+})
+
+test('once one is in, the race ends though the other never gets there', () => {
+  const first = finish(started, mia, 62_000, at(62))!
+  const late = AFTER + 62_000 + LAST_ONE_HAS_MS
+  assert.equal(conclude(first, both, late - 1).endedAt, undefined)
+  const ended = conclude(first, both, late)
+  assert.equal(ended.endedAt, late)
+  assert.equal(resultOf(ended).winner, mia)
+  const again = ready(ended, mia, null, late)
+  assert.equal(again.startsAt, late + COUNTDOWN_MS)
 })

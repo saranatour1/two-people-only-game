@@ -36,7 +36,7 @@ import {
 } from './course'
 import { finished, go as goes, lamp } from './sound'
 import { RACE_SPEEDS } from './speeds'
-import { news, phaseOf } from './words'
+import { isDriving, news, phaseOf } from './words'
 
 const Race = lazy(() => import('./scene'))
 
@@ -170,7 +170,15 @@ export function useRacing(game: FeatureGame | null): Additions | null {
     void game.run(() => tellReady({ alone }))
   }
 
-  const phase = phaseOf(state, me._id, now, satDownAt)
+  const racer = partner
+    ? {
+        id: partner.id,
+        name: partner.name,
+        colour: theirs,
+        online: partner.online,
+      }
+    : null
+  const phase = phaseOf(state, me._id, now, satDownAt, isDriving(racer))
   const isStanding = Math.abs(own.speed) < STANDS_BELOW_SPEED
   const spots: Array<Spot> = []
   if (place === 'town' && game.doing.state === 'free') {
@@ -306,17 +314,6 @@ export function useRacing(game: FeatureGame | null): Additions | null {
       : null,
     notice:
       told?.text ??
-      (mine
-        ? news(
-            state,
-            me._id,
-            partner
-              ? { id: partner.id, name: partner.name, colour: theirs }
-              : null,
-            free,
-            now,
-            satDownAt,
-          )
-        : null),
+      (mine ? news(state, me._id, racer, free, now, satDownAt) : null),
   }
 }
