@@ -17,6 +17,7 @@ import {
   carOf,
   doorstep,
   followOthers,
+  isInCar,
   isSeat,
   own,
   partner as driver,
@@ -52,7 +53,7 @@ export function onFoot(
   for (const spot of others)
     if (
       spot?.place === 'town' &&
-      !isSeat(spot.gesture?.id) &&
+      !isInCar(spot.gesture?.id) &&
       counts(spot.gesture?.id)
     )
       people.push(spot)
@@ -254,6 +255,7 @@ export function useDriving(game: FeatureGame | null): Additions | null {
             at={carNow}
             driver={driverOf(seat, theirSeat)}
             bottles={inCar}
+            isHeard={!isInCar(move) || seat !== null}
             onMoving={setMoving}
           />
           {others.map((id) => (

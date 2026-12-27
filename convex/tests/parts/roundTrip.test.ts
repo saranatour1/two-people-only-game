@@ -26,6 +26,7 @@ import { home as people } from '../../lib/people.ts'
 import { home as players } from '../../lib/condition.ts'
 import { home as police } from '../../lib/police.ts'
 import { home as post } from '../../lib/post.ts'
+import { home as racing } from '../../lib/racing.ts'
 import { home as rental } from '../../lib/rental.ts'
 import { home as settle } from '../../lib/settle.ts'
 import { home as sleep } from '../../lib/sleep.ts'
@@ -88,6 +89,7 @@ const VALUES: Record<PartName, Validator<any, any, any>> = {
   players,
   police,
   post,
+  racing,
   rental,
   settle,
   sleep,

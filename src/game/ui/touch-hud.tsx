@@ -90,7 +90,7 @@ export function TouchHud({
           {meter && (
             <Pill Icon={meter.Icon} label={meter.label}>
               {meter.time}
-              <span className="ml-1">{meter.price}</span>
+              <span className="ml-1 empty:hidden">{meter.price}</span>
             </Pill>
           )}
         </div>

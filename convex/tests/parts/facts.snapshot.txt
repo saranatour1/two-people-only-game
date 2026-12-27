@@ -390,6 +390,12 @@ police.jailCell.happenedAt is startedAt in activities police.jailCell, spread
 post.missedParcel.text is text in notes post.missedParcel, spread
 post.missedParcel.happenedAt is startedAt in activities post.missedParcel, spread
 post.thingAtPostOffice.itemId is itemId in items post.thingAtPostOffice
+racing.carRace.startedAt is startedAt in activities racing.carRace, spread
+racing.carRace.endedAt is startedAt in activities racing.carRace.endedAt, spread
+racing.carRaceRound.timeMs is amount in levels racing.carRaceRound.timeMs, spread
+racing.carRaceRound.gaveUp is status in activities racing.carRaceRound, flag, spread
+racing.carRaceScore.wins is amount in levels racing.carRaceScore.wins, spread
+racing.carRaceScore.bestMs is amount in levels racing.carRaceScore.bestMs, spread
 rental.rentalBikeOutside.itemId is itemId in items rental.rentalBikeOutside, spread
 rental.rentalBikeOutside.x is x in coordinates rental.rentalBikeOutside, spread
 rental.rentalBikeOutside.z is z in coordinates rental.rentalBikeOutside, spread

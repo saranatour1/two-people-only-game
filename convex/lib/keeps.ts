@@ -17,6 +17,7 @@ import type { keeps as obsessions } from './obsessions'
 import type { keeps as offices } from './offices'
 import type { keeps as people } from './people'
 import type { keeps as police } from './police'
+import type { keeps as racing } from './racing'
 import type { keeps as rental } from './rental'
 import type { keeps as sleep } from './sleep'
 import type { keeps as tax } from './tax'
@@ -48,6 +49,7 @@ export type Keeps = {
   offices?: Infer<typeof offices>
   people?: Infer<typeof people>
   police?: Infer<typeof police>
+  racing?: Infer<typeof racing>
   rental?: Infer<typeof rental>
   sleep?: Infer<typeof sleep>
   tax?: Infer<typeof tax>

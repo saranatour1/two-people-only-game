@@ -27,6 +27,7 @@ import {
   ROADWORKS,
 } from '../features/police/places.ts'
 import { BLOCKS as FISHING } from '../features/fishing/places.ts'
+import { BLOCKS as RACING } from '../features/racing/course.ts'
 import { BLOCKS as RENTAL } from '../features/rental/places.ts'
 import { BLOCKS as TIERGARTEN } from '../features/tiergarten/places.ts'
 import { BLOCKS as TRASH } from '../features/trash/places.ts'
@@ -48,6 +49,7 @@ const FEATURES: Record<string, ReadonlyArray<Block>> = {
   friday: FRIDAY,
   registry: REGISTRY,
   fishing: FISHING,
+  racing: RACING,
   rental: RENTAL,
   tiergarten: TIERGARTEN,
   'heide park': HEIDEPARK,

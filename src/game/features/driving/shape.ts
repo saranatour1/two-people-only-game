@@ -34,7 +34,7 @@ const OPEN_TOP = { front: 0.86, back: -1 }
 const MIDDLE = (OPEN_TOP.front + OPEN_TOP.back) / 2
 const LENGTH = OPEN_TOP.front - OPEN_TOP.back
 
-export function bodyShape() {
+export function bodyShape(paint = PAINT) {
   const sections = TOP_OUTLINE.map(([z, top]) => {
     const w = wide(z)
     const low = Math.abs(z) > 1.95 ? 0.27 : 0.2
@@ -54,15 +54,15 @@ export function bodyShape() {
     if (row === 0) return DARK
     const z = (TOP_OUTLINE[station][0] + TOP_OUTLINE[station + 1][0]) / 2
     const isOpen = z < OPEN_TOP.front && z > OPEN_TOP.back
-    return isOpen && row >= 5 ? null : PAINT
+    return isOpen && row >= 5 ? null : paint
   })
 }
 
-export function panelShape() {
+export function panelShape(paint = PAINT) {
   const into = new Builder()
-  into.box([0, 0.9, OPEN_TOP.front - 0.14], [1.58, 0.075, 0.32], 0, PAINT)
+  into.box([0, 0.9, OPEN_TOP.front - 0.14], [1.58, 0.075, 0.32], 0, paint)
   for (const z of [2.08, -2.06])
-    into.box([0, 0.24, z], [1.42, 0.36, 0.05], 0, PAINT)
+    into.box([0, 0.24, z], [1.42, 0.36, 0.05], 0, paint)
   return into.geometry()
 }
 

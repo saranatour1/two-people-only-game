@@ -21,6 +21,7 @@ import { view as people } from './people'
 import { view as pet } from './pet'
 import { view as players } from './players'
 import { view as police } from './police'
+import { view as racing } from './racing'
 import { view as rental } from './rental'
 import { view as post } from './post'
 import { view as settle } from './settle'
@@ -57,6 +58,7 @@ export const viewsOf = (home: Home, userId: Id<'users'>) => ({
   pet: pet(home, userId),
   players: players(home, userId),
   police: police(home, userId),
+  racing: racing(home, userId),
   rental: rental(home, userId),
   post: post(home, userId),
   settle: settle(home, userId),

@@ -47,7 +47,7 @@ import { spotToUse } from '../world/spot'
 import type { Spot } from '../world/spot'
 import { kindOf } from '../../../convex/lib/rental'
 import { isInTrain, trainFront } from '../features/death/railway'
-import { carNow, isSeat } from '../features/driving/car'
+import { carNow, isInCar, isSeat } from '../features/driving/car'
 import { covers } from '../features/toes/stub'
 import {
   carryOn,
@@ -167,7 +167,7 @@ function Scene({ town, ...props }: OutdoorsProps & { town: Town }) {
   if (visit.hidden !== hidden)
     setVisit({ count: visit.count + (hidden ? 0 : 1), hidden })
   const { move } = useRide() ?? {}
-  const isSeated = isSeat(move) || isAboard(move) || kindOf(move) !== null
+  const isSeated = isInCar(move) || isAboard(move) || kindOf(move) !== null
   return (
     <>
       <Canvas
@@ -211,7 +211,7 @@ function Scene({ town, ...props }: OutdoorsProps & { town: Town }) {
               <PartnerBody
                 {...partner}
                 carrying={
-                  isSeat(partner.spot.gesture?.id) ||
+                  isInCar(partner.spot.gesture?.id) ||
                   isAboard(partner.spot.gesture?.id) ||
                   kindOf(partner.spot.gesture?.id) !== null
                     ? null
@@ -602,7 +602,7 @@ function Walk({
       Math.abs(carNow().speed) > 0.1 ||
       neighbours.some(
         ({ spot }) =>
-          isSeat(spot.gesture?.id) || kindOf(spot.gesture?.id) !== null,
+          isInCar(spot.gesture?.id) || kindOf(spot.gesture?.id) !== null,
       ) ||
       isSomebodyMoving(walker, CLEAR_SHADOWS_WITHIN_M)
     return moves ? 0 : HARDLY_MOVING_S

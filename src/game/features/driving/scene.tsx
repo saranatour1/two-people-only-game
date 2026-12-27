@@ -12,8 +12,10 @@ import type { Group } from 'three'
 import { watcher } from '../../outdoors/viewer'
 import { makeShade } from '../../world/footing'
 import { mover } from '../../world/walker'
-import type { carNow } from './car'
-import { isSeat, own } from './car'
+import { tint } from '../../outdoors/builder'
+import type { Colour } from '../../../../convex/lib/racing'
+import type { Car as CarNow } from './car'
+import { isInCar } from './car'
 import { AXLES, MAX_WHEEL_ANGLE, WHEEL } from './drive'
 import { TRUNK_HOLDS } from '../../../../convex/lib/sleep'
 import { BottleBag } from '../sleep/things'
@@ -100,22 +102,68 @@ function make() {
 }
 let made: ReturnType<typeof make> | undefined
 
+const RACERS: Record<Colour, { paint: string; number: string; plate: string }> =
+  {
+    red: { paint: '#d8382b', number: '1', plate: 'SFA·R 1' },
+    blue: { paint: '#2f6fc4', number: '2', plate: 'SFA·R 2' },
+  }
+const DISCS = [
+  { at: [0, 0.985, 1.42], turn: [-Math.PI / 2 + 0.1, 0, 0] },
+  { at: [0.893, 0.56, 0.12], turn: [0, Math.PI / 2, 0] },
+  { at: [-0.893, 0.56, 0.12], turn: [0, -Math.PI / 2, 0] },
+] as const
+
+function numberDisc(says: string) {
+  const canvas = document.createElement('canvas')
+  canvas.width = canvas.height = 128
+  const pen = canvas.getContext('2d')!
+  pen.fillStyle = '#f8f4e8'
+  pen.fillRect(0, 0, 128, 128)
+  pen.fillStyle = '#141414'
+  pen.font = '900 96px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif'
+  pen.textAlign = 'center'
+  pen.textBaseline = 'middle'
+  pen.fillText(says, 64, 70)
+  const picture = new CanvasTexture(canvas)
+  picture.colorSpace = SRGBColorSpace
+  return picture
+}
+
+function makeRacer(colour: Colour) {
+  const { paint, number, plate: says } = RACERS[colour]
+  return {
+    body: bodyShape(tint(paint)),
+    panels: panelShape(tint(paint)),
+    plate: new MeshStandardMaterial({ map: plate(says), roughness: 0.5 }),
+    disc: new MeshStandardMaterial({ map: numberDisc(number), roughness: 0.5 }),
+  }
+}
+const racers: Partial<Record<Colour, ReturnType<typeof makeRacer>>> = {}
+
 export default function Car({
   at,
   driver,
   onMoving,
   isTheirs = false,
+  isHeard = !isTheirs,
+  racer,
   bottles = 0,
 }: {
-  at: () => ReturnType<typeof carNow>
+  at: () => CarNow
   driver: 'me' | 'other' | null
   onMoving?: (isMoving: boolean) => void
   isTheirs?: boolean
+  isHeard?: boolean
+  racer?: Colour
   bottles?: number
 }) {
   const streets = useLoader(ImageLoader, asset('/soltau/surfaces.webp'))
   useEffect(() => readStreets(streets), [streets])
   const parts = useMemo(() => (made ??= make()), [])
+  const raced = useMemo(
+    () => (racer ? (racers[racer] ??= makeRacer(racer)) : null),
+    [racer],
+  )
   const root = useRef<Group>(null)
   const steel = useRef<Group>(null)
   const shade = useMemo(() => {
@@ -130,7 +178,7 @@ export default function Car({
   const wheels = useRef<Array<Group | null>>([])
   const rims = useRef<Array<Group | null>>([])
   const steering = useRef<Group>(null)
-  const last = useRef<ReturnType<typeof carNow> | null>(null)
+  const last = useRef<CarNow | null>(null)
   const rolled = useRef(0)
   const moving = useRef(false)
   useEffect(() => () => onMoving?.(false), [onMoving])
@@ -150,7 +198,7 @@ export default function Car({
     if (Math.abs(metres) < 3) rolled.current += metres / WHEEL
     const { body } = car
     let goal = body.steer
-    if (driver === 'me') goal = own.steer
+    if (driver === 'me') goal = car.steer ?? 0
     else if (!driver) goal = 0
     else if (Math.abs(metres) > 0.01) {
       const turned = Math.sin(before.turn - car.turn)
@@ -186,8 +234,8 @@ export default function Car({
       moving.current = isMoving
       onMoving?.(isMoving)
     }
-    if (isTheirs) return
-    const away = isSeat(mover.doing?.id)
+    if (!isHeard) return
+    const away = isInCar(mover.doing?.id)
       ? 0
       : Math.hypot(car.x - watcher().x, car.z - watcher().z)
     const volume = driver
@@ -200,11 +248,11 @@ export default function Car({
     <group ref={root}>
       <primitive object={shade.mesh} />
       <group ref={steel}>
-        {[parts.body, parts.panels].map((geometry) => (
+        {[(raced ?? parts).body, (raced ?? parts).panels].map((geometry) => (
           <mesh
             key={geometry.uuid}
             geometry={geometry}
-            material={isTheirs ? parts.theirPaint : parts.paint}
+            material={isTheirs && !raced ? parts.theirPaint : parts.paint}
             castShadow
             receiveShadow
           />
@@ -227,7 +275,7 @@ export default function Car({
             <BottleBag size={2} />
           </group>
         ))}
-        <Lights driven={driver !== null} shines={!isTheirs} />
+        <Lights driven={driver !== null} shines={!isTheirs && !raced} />
         <mesh position={[0, 1.18, 0.72]} rotation={[-0.62, 0, 0]}>
           <planeGeometry args={[1.34, 0.54]} />
           <meshStandardMaterial
@@ -277,11 +325,24 @@ export default function Car({
             key={end}
             position={[0, end > 0 ? 0.42 : 0.6, end > 0 ? 2.185 : -2.125]}
             rotation={[0, end > 0 ? 0 : Math.PI, 0]}
-            material={isTheirs ? parts.theirPlate : parts.plate}
+            material={
+              raced?.plate ?? (isTheirs ? parts.theirPlate : parts.plate)
+            }
           >
             <planeGeometry args={[0.52, 0.114]} />
           </mesh>
         ))}
+        {raced &&
+          DISCS.map(({ at, turn }) => (
+            <mesh
+              key={at.join()}
+              position={at}
+              rotation={turn}
+              material={raced.disc}
+            >
+              <circleGeometry args={[0.24, 28]} />
+            </mesh>
+          ))}
       </group>
       {[AXLES.front, AXLES.back].flatMap((z, axle) =>
         [1, -1].map((side, index) => {

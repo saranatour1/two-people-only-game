@@ -397,6 +397,17 @@ Offences, the police at the door and a night in jail. Every weight, price, chanc
 - **Jail** takes five minutes. A well played tune on the harmonica takes off a few seconds. The cell is `src/game/world/jail.tsx`, and the visitors' side is `cell-scene.tsx`. A partner can visit or pay bail at the police station across the street.
 - **The loudspeaker** beside the bookshelf works from the first evening, long before the police do. After 15 seconds a neighbour bangs on the wall, and the pet sulks. If it still plays 12 seconds later, Herr Brammer is at the door, which is a trouble of its own, see Trouble. The song is `useSong` in `sounds.ts`.
 
+### Racing
+
+A red and a blue race car stand at a start on the edge of the car park, under "Car race" on the map. One lap goes about a kilometre through the streets of Soltau.
+
+- **A race**: get into a car and choose to race your partner or the clock. A race for two starts once both have asked for it. Three red lamps count down, green means go, and the yellow arrows on the road show the way. Whoever is back at the line first wins.
+- **A shortcut does not count.** `course.ts` has the points of the lap in order, and all of them have to be passed. Off the road the car is slow, see `speeds.ts`. Whoever is stuck stops and chooses "Back on the road".
+- **The browser of the driver** measures the time, and the server only takes one that fits its own clock, see `finish` in `convex/lib/racing.ts`. So the faster time wins, and not the faster connection.
+- **The cars** drive, sound and look like Grandma's, with the code of Driving. They brake for people, and they go through each other, because each of you sees the other one a moment late.
+- **Leaving the car** gives up, however that happens: getting out, going home by the map or being taken away. A `Ride` in `world/walker.ts` has `left` for that.
+- **To change the course**, change its points. A test drives a lap in both cars, and fails when anything stands in the way or a townsperson walks across.
+
 ### Rental
 
 E-bikes and e-scooters of Husch, a company that is made up. Six rows of them stand about in town, two of each kind, so that both of you can ride at the same time.

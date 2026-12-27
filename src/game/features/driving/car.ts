@@ -3,6 +3,7 @@ import { FIRST_PARKING } from '../../../../convex/lib/driving'
 import { HALF_CAR } from '../../outdoors/obstacles'
 import type { Obstacle } from '../../outdoors/obstacles'
 import type { Neighbour } from '../../world/stage'
+import { colourOf } from '../../../../convex/lib/racing'
 import { frameTime } from '../../clock'
 import { mover } from '../../world/walker'
 import { fromCar } from './drive'
@@ -21,6 +22,8 @@ const SEAT_ABOVE_FLOOR_M = 0.24
 
 export const isSeat = (id: string | undefined): id is SeatId =>
   id !== undefined && Object.hasOwn(SEATS, id)
+export const isInCar = (id: string | undefined) =>
+  isSeat(id) || colourOf(id) !== null
 
 export const own: Moving = { ...FIRST_PARKING, speed: 0, steer: 0 }
 export const seen = newSeen(FIRST_PARKING)
@@ -33,14 +36,15 @@ const partnerDrives = () => {
 }
 
 export type Body = { steer: number; sway: Sway }
-const newBody = (): Body => ({ steer: 0, sway: newSway() })
+export const newBody = (): Body => ({ steer: 0, sway: newSway() })
 const body = newBody()
-export type Car = Parking & { speed: number; body: Body }
+export type Car = Parking & { speed: number; steer?: number; body: Body }
 
 export function carNow(): Car {
-  const { x, z, turn, speed } =
-    mover.doing?.id === 'drive' ? own : seen.at(frameTime(), partnerDrives)
-  return { x, z, turn, speed, body }
+  if (mover.doing?.id !== 'drive')
+    return { ...seen.at(frameTime(), partnerDrives), body }
+  const { x, z, turn, speed, steer } = own
+  return { x, z, turn, speed, steer, body }
 }
 
 const others = new Map<
@@ -81,8 +85,10 @@ export function bodywork(): Array<Obstacle> {
   return cars.map(({ x, z, turn }) => ({ x, z, turn, ...HALF_CAR }))
 }
 
-export function seated(id: string | undefined, car = carNow()) {
-  if (!isSeat(id)) return null
+export const seated = (id: string | undefined, car = carNow()) =>
+  isSeat(id) ? sittingIn(car, id) : null
+
+export function sittingIn(car: Car, id: SeatId) {
   const { left, ahead } = SEATS[id]
   const { steer, sway } = car.body
   const [aside, up, front] = swayed(sway, [left, 0, ahead])
@@ -103,8 +109,8 @@ export function seated(id: string | undefined, car = carNow()) {
 export function doorstep(
   seat: SeatId,
   isFree: (x: number, z: number) => boolean,
+  car: Parking = carNow(),
 ): Parking | null {
-  const car = carNow()
   const side = seat === 'drive' ? 1 : -1
   const spots = [
     [side * 1.3, 0],
