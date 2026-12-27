@@ -1,4 +1,6 @@
 import { asset } from '~/assets'
+import { bytesOf } from '../packs'
+
 const RECORDING_FILES = {
   meow: ['meow-1', 'meow-2', 'meow-3', 'meow-4'],
   yowl: ['yowl-1', 'yowl-2', 'yowl-3'],
@@ -33,11 +35,7 @@ export function loadRecordings() {
   loading = true
   const decoder = new OfflineAudioContext(1, 1, 44_100)
   for (const file of Object.values(RECORDING_FILES).flat())
-    void fetch(asset(`/sounds/${file}.mp3`), { priority: 'low' })
-      .then((answer) => {
-        if (!answer.ok) throw new Error(`${file}: ${answer.status}`)
-        return answer.arrayBuffer()
-      })
+    void bytesOf(asset(`/sounds/${file}.mp3`))
       .then((bytes) => decoder.decodeAudioData(bytes))
       .then((buffer) => loaded.set(file, buffer))
       .catch((problem: unknown) => console.warn('No sound', problem))

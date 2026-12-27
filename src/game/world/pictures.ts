@@ -9,6 +9,7 @@ import type {
   GLTFLoaderPlugin,
   GLTFParser,
 } from 'three/examples/jsm/loaders/GLTFLoader.js'
+import { fromPack } from '../packs'
 import { compress } from './compress'
 import type { Kind } from './compress'
 
@@ -48,13 +49,19 @@ export class PictureLoader extends Loader<Texture> {
       texture.needsUpdate = true
       return texture
     }
-    loader.load(
-      url,
-      (picture: HTMLImageElement | ImageBitmap) => {
-        ready(picture).then(onLoad, onError)
-      },
-      onProgress,
-      onError,
+    fromPack(this.manager, url, (from, done) =>
+      loader.load(
+        from,
+        (picture: HTMLImageElement | ImageBitmap) => {
+          done()
+          ready(picture).then(onLoad, onError)
+        },
+        onProgress,
+        (problem) => {
+          done()
+          onError?.(problem)
+        },
+      ),
     )
   }
 }
