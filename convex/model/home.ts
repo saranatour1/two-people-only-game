@@ -3,6 +3,7 @@ import { view as air } from './air'
 import { view as anger } from './anger'
 import { view as bath } from './bath'
 import { view as benefits } from './benefits'
+import { view as bowling } from './bowling'
 import { view as care } from './care'
 import { view as death } from './death'
 import { view as doner } from './doner'
@@ -40,6 +41,7 @@ export const viewsOf = (home: Home, userId: Id<'users'>) => ({
   anger: anger(home, userId),
   bath: bath(home, userId),
   benefits: benefits(home, userId),
+  bowling: bowling(home, userId),
   care: care(home, userId),
   death: death(home, userId),
   doner: doner(home, userId),

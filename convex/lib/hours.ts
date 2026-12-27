@@ -12,6 +12,7 @@ export const HOURS = {
   street: { from: 8, to: 20 },
   station: { from: 6, to: 22 },
   museum: { from: 10, to: 18 },
+  bowling: { from: 12, to: 24 },
   watch: { from: 18, to: 24 },
 } as const
 export type OpensId = keyof typeof HOURS

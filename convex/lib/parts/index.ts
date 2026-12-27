@@ -3,6 +3,7 @@ import { anger } from './anger.ts'
 import { bath } from './bath.ts'
 import { bell } from './bell.ts'
 import { benefits } from './benefits.ts'
+import { bowling } from './bowling.ts'
 import { care } from './care.ts'
 import { clock } from './clock.ts'
 import { death } from './death.ts'
@@ -51,6 +52,7 @@ export const PARTS = {
   bath,
   bell,
   benefits,
+  bowling,
   care,
   clock,
   death,

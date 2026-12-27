@@ -2,6 +2,7 @@ import { CAFE } from '../../../../convex/lib/walkies'
 import { isFloor } from '../../../../convex/lib/museum'
 import type { Place } from '../../world/levels'
 import type { Seat } from '../../world/seats'
+import { ENTRANCE as BOWLING } from '../bowling/places'
 import { ENTRANCE } from '../museum/places'
 import { TIMETABLE, WORK_DOOR } from '../offices/places'
 import { placeBeside } from './steer'
@@ -48,6 +49,7 @@ const WAITS_AT: Partial<Record<Place, Door>> = {
   store: { x: -327.4, z: 225.4, turn: Math.PI },
   'permit-office': besideDoor(TIMETABLE, 1.6, 1.2),
   'work-office': besideDoor(WORK_DOOR, 1.6, 1.2),
+  bowling: besideDoor(BOWLING, 2.2, 1.4),
 }
 export const waitsAt = (place: Place | null | undefined) =>
   place && isFloor(place) ? AT_MUSEUM : ((place && WAITS_AT[place]) ?? null)

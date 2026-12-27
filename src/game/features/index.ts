@@ -5,6 +5,7 @@ import { anger } from './anger'
 import { bath } from './bath'
 import { benefits } from './benefits'
 import { calendar } from './calendar'
+import { bowling } from './bowling'
 import { care } from './care'
 import { closet } from './closet'
 import { death } from './death'
@@ -82,6 +83,7 @@ const FEATURES = {
   benefits,
   offices,
   museum,
+  bowling,
   tax,
   insurance,
   people,

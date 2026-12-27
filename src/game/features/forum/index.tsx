@@ -1,4 +1,4 @@
-import { useQuery } from 'convex/react'
+import { useQuery } from '../../use-query'
 import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react'
 import { api } from '~/lib/api'
 import { FORUM_NAME } from '../../../../convex/lib/forum'

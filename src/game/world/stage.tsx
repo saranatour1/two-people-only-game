@@ -38,6 +38,7 @@ import type { FlatState } from './flat'
 import { OpenBox } from './items'
 import { Finish } from './finish'
 import { Pace, useDots } from './frames'
+import { LEVEL as BOWLING_LEVEL } from '../features/bowling/places'
 import { LEVELS as MUSEUM_LEVELS } from '../features/museum/places'
 import { clutterBlocks } from './clutter'
 import { Footing } from './footing'
@@ -254,6 +255,7 @@ const LEVELS = {
   store: STORE_LEVEL,
   'permit-office': OFFICE_LEVEL,
   'work-office': OFFICE_LEVEL,
+  bowling: BOWLING_LEVEL,
   ...MUSEUM_LEVELS,
 }
 const floorUnder = (place: Place, { x, z }: { x: number; z: number }) =>

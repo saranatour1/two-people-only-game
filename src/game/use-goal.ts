@@ -1,4 +1,4 @@
-import { useQuery } from 'convex/react'
+import { useQuery } from './use-query'
 import { useEffect, useState } from 'react'
 import { api } from '~/lib/api'
 import { findArrival } from '../../convex/lib/arrivals'

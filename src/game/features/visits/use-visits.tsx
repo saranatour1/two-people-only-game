@@ -1,4 +1,5 @@
-import { useMutation, useQuery } from 'convex/react'
+import { useMutation } from 'convex/react'
+import { useQuery } from '../../use-query'
 import { lazy, useEffect, useMemo, useRef, useState } from 'react'
 import { api } from '~/lib/api'
 import { NEED_ALARM_LEVEL, needLevel } from '../../../../convex/lib/catalog'

@@ -2,6 +2,7 @@ import type { Infer } from 'convex/values'
 import type { keeps as air } from './air'
 import type { keeps as anger } from './anger'
 import type { keeps as benefits } from './benefits'
+import type { keeps as bowling } from './bowling'
 import type { keeps as care } from './care'
 import type { keeps as death } from './death'
 import type { keeps as doner } from './doner'
@@ -34,6 +35,7 @@ export type Keeps = {
   air?: Infer<typeof air>
   anger?: Infer<typeof anger>
   benefits?: Infer<typeof benefits>
+  bowling?: Infer<typeof bowling>
   care?: Infer<typeof care>
   death?: Infer<typeof death>
   doner?: Infer<typeof doner>

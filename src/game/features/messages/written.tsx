@@ -1,4 +1,4 @@
-import { usePaginatedQuery } from 'convex/react'
+import { usePaginatedQuery } from '../../use-query'
 import { useEffect, useRef } from 'react'
 import type { ReactNode } from 'react'
 import { api } from '~/lib/api'

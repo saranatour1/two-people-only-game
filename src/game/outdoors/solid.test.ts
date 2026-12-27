@@ -10,6 +10,7 @@ import {
   FIND_SPOTS,
   BOTTLE_MACHINE,
 } from '../../../convex/lib/sleep.ts'
+import { OUTSIDE as BOWLING } from '../features/bowling/places.ts'
 import { SIGNAL_POST } from '../features/death/railway.ts'
 import { BLOCKS as DONER } from '../features/doner/places.ts'
 import { BLOCKS as PUB } from '../features/drinks/places.ts'
@@ -190,6 +191,18 @@ test('both of you can walk away from every job', async () => {
       assert.ok(!cars.some((car) => touches(car, at, 0.3)), where)
       assert.equal(all.find((block) => isIn(block, at, 0.3))?.name, undefined)
     }
+})
+
+test('both of you come out of the bowling hall onto free ground', async () => {
+  globalThis.fetch = async () => Response.json(town)
+  const { inBuilding } = await loadTown()
+  for (const outfit of [0, 1] as const) {
+    const at = beside(BOWLING, outfit)
+    assert.equal(inBuilding(at.x, at.z), undefined)
+    assert.ok(isWithin(at.x, at.z))
+    assert.ok(!cars.some((car) => touches(car, at, 0.3)))
+    assert.equal(all.find((block) => isIn(block, at, 0.3))?.name, undefined)
+  }
 })
 
 test('no car that you can walk to is parked in a wall or in a post', async () => {

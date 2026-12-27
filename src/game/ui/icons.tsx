@@ -265,6 +265,12 @@ export const DiceIcon = (props: IconProps) => (
     <path d="M4.5 4.5h15v15h-15zM8.5 8.5h.1M15.5 15.5h.1M12 12h.1M15.5 8.5h.1M8.5 15.5h.1" />
   </Icon>
 )
+export const PinsIcon = (props: IconProps) => (
+  <Icon {...props}>
+    <path d="M13 4.6a2.2 2.2 0 014.4 0c0 1.9-.9 2.6-.9 4.2 0 2 2.2 3.6 2.2 7 0 2.2-.7 4-1.4 5.2h-4.2c-.7-1.2-1.4-3-1.4-5.2 0-3.4 2.2-5 2.2-7 0-1.6-.9-2.3-.9-4.2zM13.6 8.6h3.2" />
+    <circle cx="7" cy="16.5" r="4.2" />
+  </Icon>
+)
 export const ShieldIcon = (props: IconProps) => (
   <Icon {...props}>
     <path d="M12 3l7.5 2.5v6c0 4.5-3 7.7-7.5 9.5-4.5-1.8-7.5-5-7.5-9.5v-6z" />
