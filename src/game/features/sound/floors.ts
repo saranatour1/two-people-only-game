@@ -17,7 +17,7 @@ const RUGS = [
   { x: -5.1, z: -2.9, w: 2, d: 1.3 },
   { x: -6.35, z: 3.9, w: 0.55, d: 0.85 },
 ] as const
-const WOODEN: ReadonlyArray<Place> = FLOORS
+const WOODEN: ReadonlyArray<Place> = ['bowling', ...FLOORS]
 
 let sheet: Uint8ClampedArray | null | undefined
 const { span } = DETAILED_PART

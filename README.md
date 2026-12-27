@@ -2,7 +2,7 @@
 
 Two people, one cat or dog, one flat in a small German town. Walk around, order food, carry it to the bowl, and go broke finding out what it likes. The flat keeps running while nobody is online.
 
-On a laptop, walk with WASD or the arrow keys, use things with E, put them down with Q. Hold Shift to run and C to crouch, jump with Space, dodge with F, and gesture with the number keys. G shows them all. H calls your pet, and T writes to your partner. P takes out your phone, which has the shop and the diary on it. You can also walk to the supermarket in town and shop there, or to the Spielmuseum and climb up to the top. Sofa, chairs and bed can be used too, and walking away gets you up. Where E can do several things, it opens a list: pick with the arrow keys or W and S, then E. In town, drag to look around and open the map with M.
+On a laptop, walk with WASD or the arrow keys, use things with E, put them down with Q. Hold Shift to run and C to crouch, jump with Space, dodge with F, and gesture with the number keys. G shows them all. H calls your pet, and T writes to your partner. P takes out your phone, which has the shop and the diary on it. You can also walk to the supermarket in town and shop there, or to the Spielmuseum and climb up to the top, or go bowling at Alle Neune. Sofa, chairs and bed can be used too, and walking away gets you up. Where E can do several things, it opens a list: pick with the arrow keys or W and S, then E. In town, drag to look around and open the map with M.
 
 On a phone, a stick at the bottom left walks, and pulling it well past its ring runs. The big yellow button does what E does. Your partner's face opens the chat, and the paw calls your pet. What only a phone gets is in `src/game/ui/touch-controls.tsx` and `src/game/ui/touch-hud.tsx`, and in classes that start with `touch:`. All of it goes by the main pointer being a finger, see `src/game/touch.ts`.
 
@@ -179,6 +179,14 @@ Money from the state, under Benefits on the phone or the computer: Wohngeld, wit
 
 - **Applying** takes a few minutes. The office sometimes refuses for a silly reason. An objection always works.
 - **Money** arrives once a day in the game and waits until somebody collects it, three days at most. Nothing runs for it: `daysDue` in `convex/lib/benefits.ts` works it out from the time. The amount, the condition and the chances are in the same file.
+
+### Bowling
+
+Alle Neune, the bowling hall under the purple sign, a short walk from the Spielmuseum. Pay at the counter, take a ball at the lane, and play five frames of ten-pin bowling, alone or taking turns with your partner. A and D step aside, the first E keeps the direction and the second one the strength.
+
+- **A throw** is three numbers: where you stand, where you aim and how hard you throw. `rollOut` in `convex/lib/bowling.ts` works out which pins fall. The server decides with it, and `replay.ts` shows the same roll in both browsers. So nothing in there may be random, and it only adds, multiplies, divides and takes square roots, which give the same result everywhere.
+- **The score** is that of real bowling, with five frames instead of ten. The last throw counts on the sheet once the pins have stopped, so nobody reads the end before they see it.
+- **The game** waits while you are away. A new one starts at the counter when the old one is over, or when somebody else is there than before. How many games each of you has won, and the best result, are kept.
 
 ### Calendar
 

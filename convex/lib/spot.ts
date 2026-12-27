@@ -16,6 +16,7 @@ export const placeValidator = v.union(
   v.literal('store'),
   v.literal('permit-office'),
   v.literal('work-office'),
+  v.literal('bowling'),
   v.literal('museum'),
   v.literal('museum-up'),
   v.literal('museum-top'),

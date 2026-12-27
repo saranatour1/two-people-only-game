@@ -6,6 +6,7 @@ import { home as air } from '../../lib/air.ts'
 import { home as anger } from '../../lib/anger.ts'
 import { home as bath } from '../../lib/bath.ts'
 import { home as benefits } from '../../lib/benefits.ts'
+import { home as bowling } from '../../lib/bowling.ts'
 import { home as care } from '../../lib/care.ts'
 import { home as death } from '../../lib/death.ts'
 import { home as doner } from '../../lib/doner.ts'
@@ -68,6 +69,7 @@ const VALUES: Record<PartName, Validator<any, any, any>> = {
   anger,
   bath,
   benefits,
+  bowling,
   care,
   death,
   doner,

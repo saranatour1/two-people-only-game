@@ -75,6 +75,17 @@ benefits.application.nextAt is startedAt in activities benefits.application.next
 benefits.application.endsAt is startedAt in activities benefits.application.endsAt, spread
 benefits.news.text is text in notes benefits.news
 benefits.news.happenedAt is writtenAt in notes benefits.news
+bowling.game.nextPlayer is amount in levels bowling.game.nextPlayer, spread
+bowling.game.standing is amount in levels bowling.game.standing, spread
+bowling.player.pins is amount in levels bowling.player.pins, list, spread
+bowling.lastThrow.player is amount in levels bowling.lastThrow.player, spread
+bowling.lastThrow.place is amount in levels bowling.lastThrow.place, spread
+bowling.lastThrow.aim is amount in levels bowling.lastThrow.aim, spread
+bowling.lastThrow.power is amount in levels bowling.lastThrow.power, spread
+bowling.lastThrow.stood is amount in levels bowling.lastThrow.stood, spread
+bowling.lastThrow.happenedAt is startedAt in activities bowling.lastThrow, spread
+bowling.record.wins is amount in levels bowling.record.wins, spread
+bowling.record.best is amount in levels bowling.record.best, spread
 care.affection.level is amount in levels care.affection.level
 care.affection.measuredAt is measuredAt in levels care.affection.level
 care.patience.level is amount in levels care.patience.level

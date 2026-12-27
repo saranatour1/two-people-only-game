@@ -2,6 +2,7 @@ import type { Id } from '../_generated/dataModel'
 import type { MutationCtx } from '../_generated/server'
 import * as air from '../model/air'
 import * as anger from '../model/anger'
+import * as bowling from '../model/bowling'
 import * as care from '../model/care'
 import * as death from '../model/death'
 import * as doner from '../model/doner'
@@ -35,6 +36,7 @@ export type Resident = { userId: Id<'users'>; householdId: Id<'households'> }
 export type FeatureName =
   | 'air'
   | 'anger'
+  | 'bowling'
   | 'care'
   | 'death'
   | 'doner'
@@ -77,6 +79,7 @@ function features(): { [Name in FeatureName]: Hooks<Name> } {
   return {
     air: air.hooks,
     anger: anger.hooks,
+    bowling: bowling.hooks,
     care: care.hooks,
     death: death.hooks,
     doner: doner.hooks,
