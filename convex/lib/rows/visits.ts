@@ -10,13 +10,8 @@ export const visits = {
   guest: {
     userId: v.id('users'),
     ...neighbours,
-    happenedAt: v.optional(v.number()),
+    happenedAt: v.number(),
     position: v.number(),
   },
   rangAtNeighbours: { neighbourFlat: v.number(), happenedAt: v.number() },
-  toNeighbours: {
-    userId: v.id('users'),
-    ...neighbours,
-    happenedAt: v.number(),
-  },
 }
