@@ -134,6 +134,8 @@ export function useDrinks(game: FeatureGame | null): Additions | null {
   if (free && place === 'town')
     spots.push({
       id: 'pub',
+      group: 'pub',
+      name: PUB.name,
       ...COUNTER,
       y: 1.7,
       reach: 1.9,

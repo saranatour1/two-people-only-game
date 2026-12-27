@@ -40,12 +40,8 @@ const order = mutation({
   args: { drink: v.union(...rules.DRINK_IDS.map((id) => v.literal(id))) },
   handler: async (ctx, { drink }) => {
     const { user, household, name } = await requireHome(ctx, 'drinks')
-    const { spot } = user
-    const { x, z, name: pub, enough } = rules.PUB
-    if (
-      spot?.place !== 'town' ||
-      Math.hypot(spot.x - x, spot.z - z) > rules.REACH
-    )
+    const { name: pub, enough } = rules.PUB
+    if (!rules.isAtCounter(user.spot))
       throw new ConvexError('You are too far from the counter.')
     requireOpen('pub')
     const now = Date.now()

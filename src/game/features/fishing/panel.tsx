@@ -7,14 +7,17 @@ import {
   kindOf,
   newsOf,
   payFor,
+  priceOf,
 } from '../../../../convex/lib/fishing'
 import type { Fishing, TackleId } from '../../../../convex/lib/fishing'
+import { PUB } from '../../../../convex/lib/drinks'
 import { BarButton } from '../../ui/bar-button'
 import { card } from '../../ui/hud'
 import { Key } from '../../ui/key'
 import { LANDED_WITHIN_M, lying, paceOf } from './line'
 import { hold, letGo, newsNow, own, pause, watch } from './own'
 import { CatchPicture } from './picture'
+import { formatMoney } from '~/lib/format'
 import { MISSED, formatLong, formatWeight, hintFor, verdictOn } from './words'
 
 const bar =
@@ -296,9 +299,11 @@ function Landed({
           </p>
         </div>
       </div>
-      {!canKeep && !junk && !old && (
+      {!junk && !old && (
         <p className="text-sm">
-          The bucket is full. Serve one to {petName} at home.
+          {canKeep
+            ? `Feed it to ${petName}, cook it, or sell it to ${PUB.host} at the pub for ${formatMoney(priceOf(caught))}.`
+            : `The bucket is full. Serve one to ${petName} at home, or sell some to ${PUB.host} at the pub.`}
         </p>
       )}
       <div className="flex flex-wrap gap-3">
@@ -306,7 +311,7 @@ function Landed({
           <>
             <BarButton strong onClick={() => onDone(true)}>
               <Key>Space</Key>
-              {isBox ? 'Take it home' : `Keep it for ${petName}`}
+              {isBox ? 'Take it home' : 'Keep it'}
             </BarButton>
             <BarButton onClick={() => onDone(false)}>
               <Key>Q</Key>
