@@ -24,7 +24,7 @@ import {
   addToSupplies,
 } from '../lib/catalog'
 import { internalMutation, mutation } from '../lib/functions'
-import { jobClosed } from '../lib/hours'
+import { jobClosed, timeAt } from '../lib/hours'
 import { logEvent, scheduleNeedAlarm } from '../lib/house'
 import { GRANDMA_RESCUES_AFTER_MS } from '../lib/people'
 import { requirePet } from '../lib/pet'
@@ -32,7 +32,7 @@ import { annoyedBy } from '../lib/petAnger'
 import { carry, withSpot } from '../lib/coordinates'
 import { MAX_BASKET, receiptLines, receiptText, totalOf } from '../lib/store'
 import { withTasteForNewFoods } from '../lib/tastes'
-import { LEFT_OF_PET_FOOD } from '../lib/trash'
+import { LEFT_OF_PET_FOOD, withUsedBox, withoutFreeBox } from '../lib/trash'
 import { playerOf, playersIn, storeShift } from '../lib/users'
 import { missed } from './post'
 import { jobDone } from './settle'
@@ -324,11 +324,16 @@ const play = mutation({
 const takeBoxFromTrash = mutation({
   args: {},
   handler: async (ctx) => {
-    const { user, household, name } = await requireHome(ctx)
+    const { user, household, name } = await requireHome(ctx, 'trash')
     if (household.boxes >= MAX_BOXES) {
       throw new ConvexError('That is enough cardboard for one home.')
     }
-    await patchHousehold(ctx, household, { boxes: household.boxes + 1 })
+    const trash = withoutFreeBox(household.trash ?? {}, Date.now())
+    if (!trash)
+      throw new ConvexError(
+        `Nobody has thrown out a box yet. Look again at ${timeAt(household.trash!.boxFrom!)}.`,
+      )
+    await patchHousehold(ctx, household, { boxes: household.boxes + 1, trash })
     await logEvent(
       ctx,
       household._id,
@@ -350,8 +355,7 @@ const playWithBox = mutation({
       'floorBox',
     )
     requirePet(household)
-    if (household.boxes < 1)
-      throw new ConvexError('No boxes left. Look next to the bin.')
+    if (household.boxes < 1) throw new ConvexError('No boxes left.')
     const now = Date.now()
     const fun = raised('fun', household.needs.fun, 30, now)
     await patchHousehold(ctx, household, {
@@ -377,14 +381,14 @@ const playWithBox = mutation({
 const pickUpBox = mutation({
   args: {},
   handler: async (ctx) => {
-    const { household } = await requireHome(ctx, 'floorBox')
+    const { household } = await requireHome(ctx, 'floorBox', 'trash')
     if (!household.floorBox) throw new ConvexError('Your partner was faster.')
-    if (household.boxes >= MAX_BOXES)
-      throw new ConvexError('That is enough cardboard for one home.')
-    await patchHousehold(ctx, household, {
-      floorBox: undefined,
-      boxes: household.boxes + 1,
-    })
+    const trash = withUsedBox(household.trash ?? {})
+    if (!trash)
+      throw new ConvexError(
+        'There is no room by the bin. Take the trash out first.',
+      )
+    await patchHousehold(ctx, household, { floorBox: undefined, trash })
     return null
   },
 })

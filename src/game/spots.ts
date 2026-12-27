@@ -1,5 +1,6 @@
 import { useMutation } from 'convex/react'
 import { featureItem } from './features'
+import { PIECE } from './features/trash/use-trash'
 import { usePay } from './features/family/use-pay'
 import { api } from '~/lib/api'
 import {
@@ -12,7 +13,8 @@ import {
   needLevel,
   SHIFTS,
 } from '../../convex/lib/catalog'
-import { jobClosed } from '../../convex/lib/hours'
+import { jobClosed, timeAt } from '../../convex/lib/hours'
+import { hasFreeBox } from '../../convex/lib/trash'
 import { FOOD_IS, whereFood } from './goals'
 import { surname } from './surname'
 import type { House, Landing } from './types'
@@ -32,6 +34,7 @@ import {
 import type { Place } from './world/levels'
 import type { Seat } from './world/seats'
 import { showAtOnce } from './use-current'
+import { useHome } from './use-home'
 import { useNow } from './use-now'
 import type { Spot } from './world/spot'
 import { catSpot } from './world/walker'
@@ -82,9 +85,7 @@ export function useSpots(hands: Hands): Array<Spot> {
   const pickUpBox = useMutation(api.house.pickUpBox).withOptimisticUpdate(
     (store) =>
       showAtOnce(store, ({ house }) =>
-        house
-          ? { house: { ...house, floorBox: null, boxes: house.boxes + 1 } }
-          : {},
+        house ? { house: { ...house, floorBox: null } } : {},
       ),
   )
   const ring = useMutation(api.neighbours.ring)
@@ -93,6 +94,11 @@ export function useSpots(hands: Hands): Array<Spot> {
   const startShift = useMutation(api.house.startShift)
   const payOf = usePay(hands.house)
   const now = useNow()
+  const trash = useHome(
+    'trash',
+    hands.house ? { householdId: hands.house._id } : 'skip',
+  )
+  const isBoxThere = hasFreeBox(trash, now)
 
   const { house, landing, place, carrying, parcels, run, go, onCarry } = hands
   if (!house) {
@@ -113,9 +119,11 @@ export function useSpots(hands: Hands): Array<Spot> {
     onCarry(null)
     then?.()
   }
-  const pickUp = (move: () => Promise<unknown>) => async () => {
-    if (await run(move)) onCarry('box')
-  }
+  const pickUp =
+    (move: () => Promise<unknown>, as = 'box') =>
+    async () => {
+      if (await run(move)) onCarry(as)
+    }
 
   const takeParcel = async (itemId: string) => {
     onCarry(itemId)
@@ -290,7 +298,10 @@ export function useSpots(hands: Hands): Array<Spot> {
       spots.push({
         id: 'trash',
         ...SHARED_PLACES.trash,
-        label: 'Take box',
+        label: isBoxThere
+          ? 'Take box'
+          : `No box until ${timeAt(trash?.boxFrom ?? 0)}`,
+        off: !isBoxThere,
         run: pickUp(() => takeBoxFromTrash()),
       })
     if (house.floorBox)
@@ -301,8 +312,8 @@ export function useSpots(hands: Hands): Array<Spot> {
         get reach() {
           return hands.petHome && catSpot.on === 'box' ? 0 : 1.2
         },
-        label: 'Take box',
-        run: pickUp(() => pickUpBox()),
+        label: 'Throw box away',
+        run: pickUp(() => pickUpBox(), `${PIECE}cardboard`),
       })
     const toys = house.learned.flatMap(({ itemId, verdict }) =>
       verdict === 'loves' &&
