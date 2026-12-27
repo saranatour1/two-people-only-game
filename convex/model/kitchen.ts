@@ -23,20 +23,13 @@ import { refresh } from './sleep'
 import { addTrash } from './trash'
 import { homeView } from '../lib/homeView'
 import { patchHousehold } from '../lib/household'
+import type { HomePart } from '../lib/household'
 
-async function requireInFlat(ctx: MutationCtx) {
-  const caller = await requireHome(
-    ctx,
-    'bath',
-    'doner',
-    'death',
-    'kitchen',
-    'favourite',
-    'family',
-    'inventory',
-    'petAt',
-    'needs',
-  )
+async function requireInFlat<Read extends HomePart = never>(
+  ctx: MutationCtx,
+  ...parts: Array<Read>
+) {
+  const caller = await requireHome<Read | 'kitchen'>(ctx, 'kitchen', ...parts)
   if (caller.user.spot?.place !== 'flat')
     throw new ConvexError('You are not in the flat.')
   return caller
@@ -45,7 +38,7 @@ async function requireInFlat(ctx: MutationCtx) {
 const putAway = mutation({
   args: { itemId: v.string(), back: v.optional(v.boolean()) },
   handler: async (ctx, { itemId, back = false }) => {
-    const { household } = await requireInFlat(ctx)
+    const { household } = await requireInFlat(ctx, 'inventory')
     const { inventory, kitchen = {} } = household
     const from = back ? kitchen.away : inventory
     if (!Object.hasOwn(rules.PET_FOOD, itemId) || !from?.[itemId])
@@ -66,7 +59,7 @@ const putAway = mutation({
 const unpack = mutation({
   args: {},
   handler: async (ctx) => {
-    const { user, household } = await requireInFlat(ctx)
+    const { user, household } = await requireInFlat(ctx, 'inventory')
     const { kitchen = {} } = household
     if (Object.values(kitchen.bag ?? {}).some((count) => count > 0))
       await addTrash(ctx, household._id, 'receipt')
@@ -266,7 +259,12 @@ const scrape = mutation({
 const serveToPet = mutation({
   args: {},
   handler: async (ctx) => {
-    const { user, household, name } = await requireInFlat(ctx)
+    const { user, household, name } = await requireInFlat(
+      ctx,
+      'bath',
+      'needs',
+      'petAt',
+    )
     requirePet(household)
     const { _id, petName, needs, kitchen = {} } = household
     const { meal } = kitchen
@@ -315,7 +313,11 @@ const serveToPet = mutation({
 const eat = mutation({
   args: { place: v.union(v.literal(0), v.literal(1)) },
   handler: async (ctx, { place }) => {
-    const { user, household, name } = await requireInFlat(ctx)
+    const { user, household, name } = await requireInFlat(
+      ctx,
+      'doner',
+      'family',
+    )
     const { kitchen = {}, doner } = household
     const { meal, table = [], dirty = false } = kitchen
     const eaten = meal?.eaten ?? []
@@ -373,7 +375,7 @@ const eat = mutation({
 const wash = mutation({
   args: {},
   handler: async (ctx) => {
-    const { user, household } = await requireInFlat(ctx)
+    const { user, household } = await requireInFlat(ctx, 'death', 'favourite')
     const { kitchen = {} } = household
     await patchHousehold(ctx, household, {
       kitchen: {
