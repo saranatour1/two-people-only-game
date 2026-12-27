@@ -180,3 +180,61 @@ test('whoever is further along the course is ahead', () => {
   assert.ok(!isAheadOf(at(5, 3), at(5)))
   assert.ok(isAheadOf({ ...at(2), isOver: true }, at(60)))
 })
+
+type Driven = At & { turn: number; speed: number; steer: number }
+const stopsAt = (you: Driven, other: At & { turn: number }) => {
+  const body = { ...other, ...HALF_CAR }
+  return (x: number, z: number) =>
+    touches(body, { x, z }, 0.3) && !touches(body, you, 0.3)
+}
+const steps = (seconds: number) => Array.from({ length: seconds * 60 })
+
+test('two race cars leave the grid without touching each other', () => {
+  for (const [you, other] of [
+    ['red', 'blue'],
+    ['blue', 'red'],
+  ] as const) {
+    const car = { ...GRID[you], speed: 0, steer: 0 }
+    for (const _ of steps(3)) {
+      const hard = drive(
+        car,
+        { gas: 1, wheel: 0 },
+        {
+          limit: RACE_SPEEDS.street,
+          stop: false,
+          blocked: stopsAt(car, GRID[other]),
+        },
+        1 / 60,
+      )
+      assert.equal(hard, 0)
+    }
+    assert.ok(car.speed > 5)
+  }
+})
+
+test('a race car runs into the one in front, also when it is seen late', () => {
+  const LATE_FRAMES = 9
+  const front: Driven = { x: 0, z: 12, turn: 0, speed: 0, steer: 0 }
+  const back: Driven = { x: 0.4, z: 0, turn: 0, speed: 20, steer: 0 }
+  const [frontWas, backWas] = [[{ ...front }], [{ ...back }]]
+  let hardest = 0
+  for (const _ of steps(8)) {
+    const seenFront = frontWas.at(-LATE_FRAMES) ?? frontWas[0]
+    const seenBack = backWas.at(-LATE_FRAMES) ?? backWas[0]
+    const go = (car: Driven, limit: number, seen: Driven) =>
+      drive(
+        car,
+        { gas: 1, wheel: 0 },
+        { limit, stop: false, blocked: stopsAt(car, seen) },
+        1 / 60,
+      )
+    go(front, 10, seenBack)
+    hardest = Math.max(hardest, go(back, 25, seenFront))
+    frontWas.push({ ...front })
+    backWas.push({ ...back })
+    if (Math.abs(front.x - back.x) < HALF_CAR.wide)
+      assert.ok(front.z - back.z > HALF_CAR.long)
+  }
+  assert.ok(hardest > 3)
+  assert.ok(front.z > 40, 'the car in front is not held up')
+})
