@@ -134,14 +134,15 @@ const WIDTHS = { food: 0.27, treat: 0.1, toy: 0.46 }
 export const heldWidth = (itemId: string) =>
   featureItem(itemId)?.width ?? WIDTHS[findItem(itemId)?.kind ?? 'toy']
 
-export function Held({ itemId }: { itemId: string }) {
+export const Held = (thing: { itemId: string }) => (
+  <Suspense>
+    <Thing {...thing} />
+  </Suspense>
+)
+
+function Thing({ itemId }: { itemId: string }) {
   const own = featureItem(itemId)
-  if (own)
-    return (
-      <Suspense>
-        <own.Body />
-      </Suspense>
-    )
+  if (own) return <own.Body />
   switch (itemId) {
     case 'kibble':
       return (

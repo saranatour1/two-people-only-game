@@ -367,12 +367,14 @@ export default memo(function Stage(props: StageProps) {
           <Pace name="Room" most={mostIndoors} onStrain={giveIn} />
         )}
         <Footing place={place} {...floorOf(place)} />
-        {place === 'stairs' && props.landing ? (
-          <Stairwell
-            landing={props.landing}
-            petName={cat?.petName ?? ''}
-            post={props.spots().some(({ group }) => group === 'mailbox')}
-          />
+        {place === 'stairs' ? (
+          props.landing && (
+            <Stairwell
+              landing={props.landing}
+              petName={cat?.petName ?? ''}
+              post={props.spots().some(({ group }) => group === 'mailbox')}
+            />
+          )
         ) : place === 'jail' ? (
           <Jail />
         ) : DRAWN_BY_FEATURES.includes(place) ? null : (

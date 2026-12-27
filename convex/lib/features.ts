@@ -27,10 +27,10 @@ import * as tiergarten from '../model/tiergarten'
 import * as trash from '../model/trash'
 import * as trouble from '../model/trouble'
 import * as walkies from '../model/walkies'
-import { arrivedIn, isHere } from './arrivals'
+import { isHere } from './arrivals'
+import { arrivalsIn } from './arrived'
 import { isParked } from './parked'
 import type { Keeps } from './keeps'
-import { getWholeHousehold } from './household'
 
 export type Resident = { userId: Id<'users'>; householdId: Id<'households'> }
 
@@ -110,9 +110,7 @@ function features(): { [Name in FeatureName]: Hooks<Name> } {
 }
 
 export async function oneEvent(ctx: MutationCtx, who: Resident): Promise<void> {
-  const household = await getWholeHousehold(ctx, who.householdId)
-  if (!household) return
-  const arrived = arrivedIn(household)
+  const { arrived } = await arrivalsIn(ctx, who.householdId)
   const events = Object.entries(features()).flatMap(([name, { event }]) =>
     event && !isParked(name) && isHere(arrived, name) ? event : [],
   )

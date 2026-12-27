@@ -70,9 +70,16 @@ export const inLot = (): Array<Colour> =>
       colour !== colourOf(mover.doing?.id) && colour !== partnersColour(),
   )
 
+/** Strangers start from the same grid as you, so their race cars only stop you outside a race. */
+const solidRacers = (): Array<Pose> =>
+  [...racers].flatMap(([who, { now }]) => {
+    const isSolid = who === 'partner' || !colourOf(mover.doing?.id)
+    const car = isSolid && inTown(now()) ? carOfRacer(who) : null
+    return car ? [car] : []
+  })
+
 loose.add(() =>
-  inLot().map((colour): Pose & typeof HALF_CAR => ({
-    ...LOT[colour],
-    ...HALF_CAR,
-  })),
+  [...inLot().map((colour) => LOT[colour]), ...solidRacers()].map(
+    ({ x, z, turn }): Pose & typeof HALF_CAR => ({ x, z, turn, ...HALF_CAR }),
+  ),
 )

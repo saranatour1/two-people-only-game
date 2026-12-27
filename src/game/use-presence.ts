@@ -20,12 +20,14 @@ const TRY_AGAIN_MS = 1_000
 
 let tellNow: (() => void) | null = null
 export const tellWhere = () => tellNow?.()
+let tellAfresh: (() => void) | null = null
+const tellWhereAfresh = () => tellAfresh?.()
 
 export function usePresence(
   householdId: string | undefined,
   place: Place,
   carrying: string | null,
-  isOnline: boolean,
+  onlineUntil: number | null,
   isPartnerOnline: boolean,
 ) {
   const convex = useConvex()
@@ -43,7 +45,7 @@ export function usePresence(
     delivery.cameLater,
   )
   hear.current = hearStep
-  useHere(isAway ? undefined : householdId, isOnline)
+  useHere(isAway ? undefined : householdId, onlineUntil, tellWhereAfresh)
   const latest = useRef({
     place,
     carrying,
@@ -149,11 +151,15 @@ export function usePresence(
       if (document.visibilityState === 'hidden') look(performance.now())
     }, LOOK_WHEN_HIDDEN_EVERY_MS)
     tellNow = () => look(performance.now(), true)
+    tellAfresh = () => {
+      teller.forget()
+      tellNow?.()
+    }
     return () => {
       cancelAnimationFrame(frame)
       clearInterval(timer)
       stopWatching()
-      tellNow = null
+      tellNow = tellAfresh = null
     }
   }, [householdId, convex, delivery, walk, relay])
 

@@ -18,6 +18,7 @@ export const AT_LINE_M = 25
 export const COUNTDOWN_MS = 5_000
 export const FASTEST_LAP_MS = 35_000
 export const LONGEST_RACE_MS = 5 * 60_000
+export const LAST_ONE_HAS_MS = 90_000
 const CLOCKS_DIFFER_MS = 2_000
 const NEWS_TAKES_MS = 15_000
 
@@ -54,10 +55,17 @@ export const isRacer = (resident: Racer & { online?: boolean }) =>
 export const isAtLine = (spot: { x: number; z: number }) =>
   Math.hypot(spot.x - LINE.x, spot.z - LINE.z) < AT_LINE_M
 
-export const isRunning = ({ startsAt, endedAt }: State, now: number) =>
-  startsAt !== undefined &&
-  endedAt === undefined &&
-  now < startsAt + LONGEST_RACE_MS
+const longestOf = ({ rounds }: State) =>
+  Math.min(
+    LONGEST_RACE_MS,
+    ...Object.values(rounds).map(
+      ({ timeMs = Infinity }) => timeMs + LAST_ONE_HAS_MS,
+    ),
+  )
+export const isRunning = (state: State, now: number) =>
+  state.startsAt !== undefined &&
+  state.endedAt === undefined &&
+  now < state.startsAt + longestOf(state)
 
 export const isWaiting = (
   { startsAt, rounds }: State,

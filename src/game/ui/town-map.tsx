@@ -8,7 +8,7 @@ import type { ShiftId } from '../../../convex/lib/catalog'
 import { jobStarts, opensAgain } from '../../../convex/lib/hours'
 import type { Look } from '../../../convex/lib/look'
 import { usePay } from '../features/family/use-pay'
-import type { Icon, MapPin } from '../features/feature'
+import type { Icon, MapPin, Partner } from '../features/feature'
 import { BasketIcon } from '../features/store/icons'
 import { inPark } from '../features/heidepark/layout'
 import { useMark } from '../map/marks'
@@ -77,12 +77,14 @@ type Goal = {
   stays?: boolean
   go: () => void
 }
-type Someone = Pick<Player, 'id' | 'name' | 'look' | 'second'> & {
+type Listed = Pick<Player, 'id' | 'name' | 'look' | 'second'> & {
   says: string | null
+  go: (() => void) | null
+}
+type Someone = Listed & {
   at: Point | null
   now: () => Point
   isGoing: boolean
-  go: (() => void) | null
 }
 type Aim = {
   onPointerEnter: () => void
@@ -95,6 +97,7 @@ export function TownMap({
   me,
   house,
   from,
+  partnerStatus,
   partnerSpot,
   partnerDoor,
   players,
@@ -110,6 +113,7 @@ export function TownMap({
   me: Me
   house: House
   from: { x: number; z: number } | null
+  partnerStatus: Partner | null
   partnerSpot: { x: number; z: number } | null
   partnerDoor: { x: number; z: number } | null
   players: ReadonlyArray<Player> | undefined
@@ -184,6 +188,12 @@ export function TownMap({
     : partnerSpot
 
   const isInPark = !from && inPark(walker)
+  const goBehind = ({ x, z, turn }: { x: number; z: number; turn: number }) =>
+    go({
+      x: x - Math.sin(turn) * BEHIND_M,
+      z: z - Math.cos(turn) * BEHIND_M,
+      turn,
+    })
   const someone = (player: Player): Someone => {
     const { id, name, look, second, job, doing, isUp, place, step } = player
     const isFree = isUp && doing.state === 'free'
@@ -204,14 +214,23 @@ export function TownMap({
       isGoing: Boolean(spot && (step?.going?.x || step?.going?.z)),
       go:
         spot && isTheirPark === isInPark
-          ? () => {
-              const { x, z, turn } = playerNow(id) ?? spot
-              go({
-                x: x - Math.sin(turn) * BEHIND_M,
-                z: z - Math.cos(turn) * BEHIND_M,
-                turn,
-              })
-            }
+          ? () => goBehind(playerNow(id) ?? spot)
+          : null,
+    }
+  }
+  const partnerListed = (): Listed | null => {
+    if (!partner || !partnerStatus?.online) return null
+    const { id, name, look, doing, place, spot, now: live } = partnerStatus
+    const inTown = doing.state === 'free' && spot?.place === 'town' && spot
+    const isTheirPark = inTown && inPark(inTown)
+    return {
+      ...{ id, name, look, second: house.players[0]?._id !== partner._id },
+      says: isTheirPark
+        ? 'In Heide Park'
+        : whereIs({ doing, online: true, place, spot: null }, null, now),
+      go:
+        inTown && isTheirPark === isInPark
+          ? () => goBehind(live() ?? inTown)
           : null,
     }
   }
@@ -223,6 +242,9 @@ export function TownMap({
         Number(two.at !== null) - Number(one.at !== null) ||
         one.name.localeCompare(two.name),
     )
+
+  const partnerRow = partnerListed()
+  const listed = partnerRow ? [partnerRow, ...others] : others
 
   const added = pins.map(
     ({
@@ -377,7 +399,7 @@ export function TownMap({
             'pointer-events-auto absolute top-32 bottom-6 left-4 flex max-h-max w-82.5 max-w-[calc(100vw-2rem)] flex-col gap-5 overflow-x-hidden overflow-y-auto overscroll-contain p-2.5 max-sm:top-auto max-sm:bottom-29 max-sm:h-[38dvh] upright:right-4 upright:bottom-13 upright:w-auto upright:max-w-none sideways:top-17 sideways:bottom-3 sideways:left-[calc(1rem+env(safe-area-inset-left))] [@media(max-height:64rem)]:gap-4',
           )}
         >
-          {players && <Players list={others} />}
+          {players && <Players list={listed} />}
           {shown.map(([name, goals], group) => (
             <section key={name} aria-label={name}>
               <ul className="grid gap-1.5 [@media(max-height:64rem)]:gap-0.5">
@@ -415,7 +437,7 @@ export function TownMap({
   )
 }
 
-function Players({ list }: { list: ReadonlyArray<Someone> }) {
+function Players({ list }: { list: ReadonlyArray<Listed> }) {
   const [showsAll, setShowsAll] = useState(false)
   const shown = showsAll ? list : list.slice(0, FIRST_SHOWN)
   return (
@@ -453,7 +475,7 @@ function Players({ list }: { list: ReadonlyArray<Someone> }) {
   )
 }
 
-function PlayerRow({ name, look, second, says, go }: Someone) {
+function PlayerRow({ name, look, second, says, go }: Listed) {
   const inside = (
     <>
       <Portrait look={look} second={second} className="size-7" />
@@ -486,7 +508,7 @@ const Portrait = ({
   look,
   second,
   className,
-}: Pick<Someone, 'look' | 'second'> & { className: string }) => (
+}: Pick<Listed, 'look' | 'second'> & { className: string }) => (
   <span
     className={cn(
       'block shrink-0 overflow-hidden rounded-full',
