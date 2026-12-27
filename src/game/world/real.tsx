@@ -2,9 +2,9 @@ import { asset } from '~/assets'
 import { useFrame, useLoader, useThree } from '@react-three/fiber'
 import type { ThreeElements } from '@react-three/fiber'
 import { useEffect, useMemo } from 'react'
-import { preload as preloadFile } from 'react-dom'
 import {
   Box3,
+  DataTexture,
   DefaultLoadingManager,
   EquirectangularReflectionMapping,
   FrontSide,
@@ -18,16 +18,57 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { HDRLoader } from 'three/examples/jsm/loaders/HDRLoader.js'
 import { PictureLoader, PicturesInside } from './pictures'
+import { fromPack } from '../packs'
+import { lightFile, modelFile, scanFiles } from '../packs/files'
 import { countFiles } from '../progress'
 import { daylight } from './daylight'
 
 countFiles(DefaultLoadingManager)
 
+class ModelLoader extends GLTFLoader {
+  load(...[url, onLoad, onProgress, onError]: Parameters<GLTFLoader['load']>) {
+    fromPack(this.manager, url, (from, done) =>
+      super.load(
+        from,
+        (model) => {
+          done()
+          onLoad(model)
+        },
+        onProgress,
+        (problem) => {
+          done()
+          onError?.(problem)
+        },
+      ),
+    )
+  }
+}
+
+class LightLoader extends HDRLoader {
+  load(...[url, onLoad, onProgress, onError]: Parameters<HDRLoader['load']>) {
+    fromPack(this.manager, url, (from, done) =>
+      super.load(
+        from,
+        (light, data) => {
+          done()
+          onLoad?.(light, data)
+        },
+        onProgress,
+        (problem) => {
+          done()
+          onError?.(problem)
+        },
+      ),
+    )
+    return new DataTexture()
+  }
+}
+
 const unpack = (loader: GLTFLoader) => {
   loader.setMeshoptDecoder(MeshoptDecoder)
   loader.register((parser) => new PicturesInside(parser))
 }
-const modelUrl = (name: string) => asset(`/models/${name}.glb`)
+const modelUrl = (name: string) => asset(modelFile(name))
 
 const CLEAR_OPACITY: Record<string, number> = {
   wall_clock_glass: 0.12,
@@ -49,7 +90,7 @@ function simplify(scene: Object3D) {
 }
 
 export function useModel(name: string) {
-  const model = useLoader(GLTFLoader, modelUrl(name), unpack)
+  const model = useLoader(ModelLoader, modelUrl(name), unpack)
   useMemo(() => simplify(model.scene), [model])
   return model
 }
@@ -114,37 +155,22 @@ function repeatPerMetre(textures: Array<Texture>, metres: number) {
   }
 }
 
-const scanUrls = (scan: Scan) =>
-  ['color', 'normal', 'arm'].map((kind) =>
-    asset(`/textures/${scan}-${kind}.webp`),
-  )
+const scanUrls = (scan: Scan) => scanFiles(scan).map(asset)
 
 export function preload(
   models: ReadonlyArray<string>,
   scans: ReadonlyArray<Scan>,
+  pictures: ReadonlyArray<string> = [],
 ) {
   for (const name of models)
-    useLoader.preload(GLTFLoader, modelUrl(name), unpack)
+    useLoader.preload(ModelLoader, modelUrl(name), unpack)
   for (const scan of scans) useLoader.preload(PictureLoader, scanUrls(scan))
-}
-
-export function hurry(
-  scans: ReadonlyArray<Scan>,
-  pictures: ReadonlyArray<string>,
-) {
-  for (const url of [...scans.flatMap(scanUrls), ...pictures])
-    preloadFile(url, {
-      as: 'image',
-      fetchPriority: 'high',
-      crossOrigin: 'anonymous',
-    })
-  preload([], scans)
   for (const url of pictures) useLoader.preload(PictureLoader, url)
 }
 
-const lightUrl = (name: string) => asset(`/light/${name}.hdr`)
+const lightUrl = (name: string) => asset(lightFile(name))
 export const preloadLight = (name: string) =>
-  useLoader.preload(HDRLoader, lightUrl(name))
+  useLoader.preload(LightLoader, lightUrl(name))
 
 export function Scanned({
   scan,
@@ -177,7 +203,7 @@ export function PlaceLight({
   dark?: number
 }) {
   const scene = useThree((state) => state.scene)
-  const light = useLoader(HDRLoader, lightUrl(name))
+  const light = useLoader(LightLoader, lightUrl(name))
   useEffect(() => {
     light.mapping = EquirectangularReflectionMapping
     scene.environment = light

@@ -1,5 +1,6 @@
 import { asset } from '~/assets'
 import { PictureLoader } from './pictures'
+import { FIRST_SCANS, FLAT_MODELS, LATER_SCANS, VIEW } from '../packs/files'
 import type { House } from '../types'
 import { useLoader } from '@react-three/fiber'
 import { Suspense } from 'react'
@@ -12,7 +13,7 @@ import { Lamp } from './lamp'
 import { BOX_TOWER, TOYS, TOY_IDS, parcelSize } from './clutter'
 import { FLAT, parcelSpot } from './levels'
 import { Ball, Block, Floor, Rod, Sheet, Surface } from './parts'
-import { Model, hurry, preload, preloadLight } from './real'
+import { Model, preload, preloadLight } from './real'
 import type { Seat } from './seats'
 import { Window } from './window'
 
@@ -22,47 +23,9 @@ const OAK = '#e8cfae'
 const PAINTED = '#f3efe6'
 const STEEL = '#b9bdbd'
 
-hurry(
-  ['parquet', 'plaster', 'floor-tiles', 'wall-tiles'],
-  [asset('/textures/view.webp')],
-)
+preload([], FIRST_SCANS, [asset(VIEW)])
 preloadLight('room')
-preload(
-  [
-    'boots',
-    'basket',
-    'nightstand',
-    'shelves',
-    'books',
-    'plant-small',
-    'clock',
-    'plant-tall',
-    'table',
-    'chair',
-    'desk-lamp',
-    'stove',
-    'pan',
-    'cutting-board',
-    'croissant',
-    'kettle',
-    'wine',
-    'bowl',
-    'apple',
-    'tea-set',
-    'sofa',
-    'pillows',
-    'coffee-table',
-    'cabinet',
-    'plant-leafy',
-    'drawers',
-    'easy-chair',
-    'side-table',
-    'ceiling-lamp',
-    'frame-b',
-    'box',
-  ],
-  ['oak', 'linen', 'teddy', 'stone'],
-)
+preload(FLAT_MODELS, LATER_SCANS)
 
 export type FlatState = Pick<House, 'boxes' | 'floorBox'> & {
   lovedToys: Array<string>
@@ -1044,7 +1007,7 @@ function Picture({
   at: [number, number, number]
   turn?: number
 }) {
-  const view = useLoader(PictureLoader, asset('/textures/view.webp'))
+  const view = useLoader(PictureLoader, asset(VIEW))
   return (
     <group position={at} rotation={[0, turn, 0]}>
       <Model name="frame-b" scale={1.2} />

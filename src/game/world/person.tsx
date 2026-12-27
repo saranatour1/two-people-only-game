@@ -33,6 +33,7 @@ import {
 import { WALKS, makeShade } from './footing'
 import { Held, heldWidth } from './items'
 import { HARDLY_MOVING_S, isDue } from './pace'
+import { PERSON_MODELS } from '../packs/files'
 import { preload, useModel } from './real'
 import type { Touch } from './touch'
 
@@ -77,10 +78,9 @@ export const scaleOf = ({ height, width }: Pick<Look, 'height' | 'width'>) => ({
 export const headHeight = ({ height }: Pick<Look, 'height'>) =>
   TALLEST_WITH_HAT * PERSON_SCALE * (1 + height * SIZE_STEP)
 
-const RIG = 'rig'
-const MOVES = 'moves'
+const [RIG, MOVES] = PERSON_MODELS
 
-export const preloadPerson = () => preload([RIG, MOVES], [])
+export const preloadPerson = () => preload(PERSON_MODELS, [])
 
 function useBody({
   person,
