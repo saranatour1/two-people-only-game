@@ -296,6 +296,7 @@ Four places on the Böhme with room for two each: near home, in the meadow, by t
 - **Your partner** sees the rod, the float and the catch. Their browser goes by your move, and guesses how far out the float is.
 - **Unlocks** are in `UNLOCKS`, for the tackle that nobody sells. `has` counts from what the home has stored and `needs` says how much it takes, so the fish book can show what is still missing. Whatever is reached is stored with the rest of the tackle at the next catch, and stays even if the count goes down later.
 - **To add a fish**, add it to `CATCHES` in `convex/lib/fishing.ts` and its looks to `LOOKS` in `looks.ts`. The picture in the book and the body in your hands are both drawn from those.
+- **Strays** are the lobster, the shrimp and the octopus, with `stray` in `CATCHES`. They count as fish everywhere, but have a page of their own in the fish book. They have no fish shape, so `paintThing` in `paint.ts` draws their picture and `strays.ts` builds their body.
 - **To fish somewhere else**, such as in a lake, add the place to `WATERS`. `beat` is the way the warden walks there. A test checks that both of you can stand there, that nothing stands in his way and that every cast lands in the water, for water that is on the map of the town.
 
 ### Friday

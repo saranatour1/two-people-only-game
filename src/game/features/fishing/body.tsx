@@ -12,7 +12,7 @@ import {
 import type { Texture } from 'three'
 import type { CatchId } from '../../../../convex/lib/fishing'
 import { LOOKS } from './looks'
-import type { FishId, JunkId } from './looks'
+import type { FishId, JunkId, StrayId } from './looks'
 import {
   BODY_END,
   MARGIN_SHARE,
@@ -21,6 +21,7 @@ import {
   isFish,
   pictureOf,
 } from './paint'
+import { isStray, strayParts } from './strays'
 
 const made = new Map<
   FishId,
@@ -504,6 +505,19 @@ function Junk({ id }: { id: JunkId }) {
   }
 }
 
+function Stray({ id, long }: { id: StrayId; long: number }) {
+  return (
+    <group scale={long}>
+      {strayParts(id).map(({ geometry, color }, index) => (
+        <mesh key={index} geometry={geometry} castShadow>
+          <meshStandardMaterial color={color} roughness={0.4} />
+        </mesh>
+      ))}
+    </group>
+  )
+}
+
 export default function Body({ id, long }: { id: CatchId; long: number }) {
+  if (isStray(id)) return <Stray id={id} long={long} />
   return isFish(id) ? <Fish id={id} long={long} /> : <Junk id={id} />
 }
