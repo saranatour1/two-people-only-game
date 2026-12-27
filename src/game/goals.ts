@@ -172,7 +172,8 @@ function goalWithPet(facts: Facts): Goal {
   if (facts.wish === 'stroke')
     return {
       ...stroke(facts, 'Press H to call it, then find the spot it likes best.'),
-      whyOnTouch: 'Tap the paw to call it, then find the spot it likes best.',
+      whyOnTouch:
+        'Call it with the paw behind the arrow, then find the spot it likes best.',
     }
   if (facts.isFirstEvening)
     return {

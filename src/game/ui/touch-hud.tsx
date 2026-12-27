@@ -12,7 +12,6 @@ import type { FeatureIcon, Icon } from '../features/feature'
 import { useNow } from '../use-now'
 import { Bar } from './bar'
 import { Face } from './face'
-import { FullScreenButton } from './full-screen'
 import {
   PlainHeart,
   Portrait,
@@ -33,7 +32,7 @@ import {
   PlayIcon,
 } from './icons'
 import { InviteCorner } from './invite-button'
-import { RoundButton } from './touch-controls'
+import { RoundButton } from './round-button'
 import { formatCount, formatGameDay, formatGameTime } from '~/lib/format'
 
 export function TouchHud({
@@ -62,7 +61,7 @@ export function TouchHud({
   const food = needLevel('food', house.needs.food, now)
   const fun = needLevel('fun', house.needs.fun, now)
   return (
-    <div className="pointer-events-none absolute inset-x-3 top-3 z-20 grid gap-2.5 select-none">
+    <div className="pointer-events-none absolute inset-x-3 top-3 z-21 grid gap-2.5 select-none">
       <div className="flex items-start gap-2">
         <div
           data-over-map
@@ -125,15 +124,13 @@ export function TouchHud({
           ) : (
             <InviteCorner house={house} now={now} onRenew={onRenewCode} />
           )}
-          {mapOpen ? (
+          {mapOpen && (
             <RoundButton
               Icon={PhoneIcon}
               label="Phone"
               className="bg-sea text-white"
               onClick={onPhone}
             />
-          ) : (
-            <FullScreenButton />
           )}
         </div>
       </div>

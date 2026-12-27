@@ -1,22 +1,26 @@
 import { cn } from 'cn'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
+import type { ReactNode } from 'react'
 import { findItem, itemName } from '../../../convex/lib/catalog'
 import { featureItem } from '../features'
-import type { Additions, Beckoning, Icon, Work } from '../features/feature'
+import type { Additions, Beckoning, Work } from '../features/feature'
 import { PawIcon } from '../features/walkies/icons'
 import type { House } from '../types'
 import { push, stopWalking, takeStick } from '../world/walker'
 import { Bar } from './bar'
+import { FullScreenButton } from './full-screen'
 import { OwnCard } from './hud'
 import type { You } from './hud'
 import {
   BoxIcon,
+  ChevronIcon,
   CrossIcon,
   DotsIcon,
   HandsIcon,
   MapIcon,
   PhoneIcon,
 } from './icons'
+import { RoundButton } from './round-button'
 import { ItemPicture } from './item-picture'
 import type { Offered } from './offer'
 import { pushed } from './stick'
@@ -35,6 +39,8 @@ export function TouchControls({
   beckon,
   work,
   chatOpen,
+  buttonsOut,
+  onButtonsOut,
   onMap,
   onPhone,
   onPutBack,
@@ -49,6 +55,8 @@ export function TouchControls({
   beckon: Beckoning | null
   work: Work | null
   chatOpen: boolean
+  buttonsOut: boolean
+  onButtonsOut: (out: boolean) => void
   onMap: (() => void) | null
   onPhone: (() => void) | null
   onPutBack: () => void
@@ -70,41 +78,41 @@ export function TouchControls({
             {offer?.open ? (
               <Choices {...offer} />
             ) : (
-              <div className="flex flex-col items-end gap-3.5 sideways:flex-row sideways:gap-3">
+              <div className="flex items-end gap-3">
                 {you && (
                   <div className={cn(chatOpen && 'max-[40rem]:hidden')}>
                     <OwnCard you={you} small />
                   </div>
                 )}
-                <nav
-                  aria-label="Map and phone"
-                  className="flex gap-3 empty:hidden"
-                >
-                  {!carrying && beckon && (
-                    <RoundButton
-                      Icon={PawIcon}
-                      label={beckon.label}
-                      className="bg-primary text-white"
-                      onClick={beckon.run}
-                    />
-                  )}
-                  {onMap && (
-                    <RoundButton
-                      Icon={MapIcon}
-                      label="Map"
-                      className="bg-leaf text-white"
-                      onClick={onMap}
-                    />
-                  )}
-                  {onPhone && (
-                    <RoundButton
-                      Icon={PhoneIcon}
-                      label="Phone"
-                      className="bg-sea text-white"
-                      onClick={onPhone}
-                    />
-                  )}
-                </nav>
+                {(beckon || onMap || onPhone) && (
+                  <Tucked open={buttonsOut} onOpen={onButtonsOut}>
+                    <FullScreenButton />
+                    {!carrying && beckon && (
+                      <RoundButton
+                        Icon={PawIcon}
+                        label={beckon.label}
+                        className="bg-primary text-white"
+                        onClick={beckon.run}
+                      />
+                    )}
+                    {onMap && (
+                      <RoundButton
+                        Icon={MapIcon}
+                        label="Map"
+                        className="bg-leaf text-white"
+                        onClick={onMap}
+                      />
+                    )}
+                    {onPhone && (
+                      <RoundButton
+                        Icon={PhoneIcon}
+                        label="Phone"
+                        className="bg-sea text-white"
+                        onClick={onPhone}
+                      />
+                    )}
+                  </Tucked>
+                )}
               </div>
             )}
             <div className="flex items-end gap-3">
@@ -123,6 +131,42 @@ export function TouchControls({
           </>
         )}
       </div>
+    </div>
+  )
+}
+
+/** The buttons come out above the arrow, so nothing else moves. */
+function Tucked({
+  open,
+  onOpen,
+  children,
+}: {
+  open: boolean
+  onOpen: (open: boolean) => void
+  children: ReactNode
+}) {
+  const buttons = useId()
+  return (
+    <div className="relative">
+      <RoundButton
+        Icon={ChevronIcon}
+        label="More buttons"
+        aria-expanded={open}
+        aria-controls={buttons}
+        className={cn(
+          'bg-card text-card-foreground',
+          !open && '[&>svg]:rotate-180',
+        )}
+        onClick={() => onOpen(!open)}
+      />
+      <nav
+        id={buttons}
+        hidden={!open}
+        aria-label="Map and phone"
+        className="absolute right-0 bottom-full mb-3 flex w-max animate-in gap-3 duration-150 fade-in motion-reduce:animate-none upright:flex-col"
+      >
+        {open && children}
+      </nav>
     </div>
   )
 }
@@ -156,34 +200,6 @@ function Working({ label, now, of, stop }: Work) {
         <Bar share={(now - 0.5) / of} className="h-2.5" />
       </section>
     </div>
-  )
-}
-
-export function RoundButton({
-  Icon,
-  label,
-  className,
-  onClick,
-}: {
-  Icon: Icon
-  label: string
-  className: string
-  onClick: () => void
-}) {
-  return (
-    <button
-      type="button"
-      data-over-map
-      aria-label={label}
-      onClick={onClick}
-      className={cn(
-        'press grid size-11 shrink-0 place-items-center rounded-full',
-        focusRing,
-        className,
-      )}
-    >
-      <Icon className="size-5.5" />
-    </button>
   )
 }
 

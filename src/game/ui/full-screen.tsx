@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import { FullScreenIcon } from './icons'
-import { RoundButton } from './touch-controls'
+import { RoundButton } from './round-button'
 
 const watch = (tell: () => void) => {
   document.addEventListener('fullscreenchange', tell)
