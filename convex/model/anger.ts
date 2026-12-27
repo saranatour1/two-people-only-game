@@ -177,7 +177,7 @@ export const easeAngerOfBoth = (
     }
   })
 
-export const view = homeView((home, userId) => {
+export const view = homeView(['anger', 'residents'], (home, userId) => {
   const { moods, petMoods, scene, pillow, gifts, vaseAt } = home.anger ?? {}
   const partnerId = home.residents.find((id) => id !== userId)
   const { grudges, ...theirs } = (partnerId && moods?.[partnerId]) || CALM

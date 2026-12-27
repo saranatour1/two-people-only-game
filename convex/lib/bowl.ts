@@ -37,7 +37,11 @@ type Home = Pick<
   Household<'death' | 'kitchen'>,
   '_id' | '_creationTime' | 'kitchen' | 'death'
 >
-export const filledAt = ({ kitchen, death, _creationTime }: Home) =>
+export const filledAt = ({
+  kitchen,
+  death,
+  _creationTime,
+}: Omit<Home, '_id'>) =>
   kitchen?.bowl?.fullAt ?? death?.saladAt ?? _creationTime
 
 export const canSaladGoOff = (home: Household<'death' | 'favourite'>) =>

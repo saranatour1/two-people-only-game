@@ -126,3 +126,18 @@ test('one thing can be asked for with only what tells it', () => {
   assert.ok(!hasArrived({ favourite, driving: undefined }, 'driving'))
   assert.ok(hasArrived({ favourite, people: { asks: { mia: 1 } } }, 'favours'))
 })
+
+test('only homes that wait for something are asked what they have used', () => {
+  const ids = arrivals.ARRIVALS.map(({ id }) => id)
+  const partsFor = (favourite: Flat['favourite']) =>
+    arrivals.partsTellingArrivals({ favourite })
+  assert.deepEqual(partsFor({ arrived: ids }), [])
+  assert.deepEqual(partsFor({ arrived: ids, last: { brings: 'doner' } }), [
+    'doner',
+  ])
+  assert.deepEqual(partsFor({ arrived: ids.filter((id) => id !== 'police') }), [
+    'police',
+    'players',
+  ])
+  assert.ok(partsFor(undefined).includes('benefits'))
+})

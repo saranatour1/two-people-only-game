@@ -113,7 +113,7 @@ const breathe = mutation({
   },
 })
 
-export const view = homeView((home, userId) => {
+export const view = homeView(['tiergarten'], (home, userId) => {
   return home.tiergarten?.rests?.[userId] ?? null
 })
 

@@ -37,7 +37,7 @@ type HouseholdPatch = Partial<
 
 const PART_NAMES = Object.keys(PARTS) as Array<PartName>
 const HOME_PARTS: ReadonlyArray<HomePart> = [...PART_NAMES, 'residents', 'room']
-const isPart = (name: string): name is HomePart =>
+export const isPart = (name: string): name is HomePart =>
   HOME_PARTS.some((part) => part === name)
 
 const UNREAD = Object.create(
@@ -96,22 +96,32 @@ async function partOf(
   return part?.value
 }
 
+export async function getParts<Read extends HomePart>(
+  ctx: QueryCtx,
+  householdId: HouseholdId,
+  ...parts: Array<Read>
+): Promise<Pick<WholeHousehold, Read>> {
+  const read = await Promise.all(
+    parts.map((name) => partOf(ctx, householdId, name)),
+  )
+  return {
+    __proto__: UNREAD,
+    ...Object.fromEntries(parts.map((name, at) => [name, read[at]])),
+  } as unknown as Pick<WholeHousehold, Read>
+}
+
 export async function getHousehold<Read extends HomePart = never>(
   ctx: QueryCtx,
   householdId: HouseholdId,
   ...parts: Array<Read>
 ): Promise<Household<Read> | null> {
-  const [household, ...read] = await Promise.all([
+  const [household, read] = await Promise.all([
     ctx.db.get('households', householdId),
-    ...parts.map((name) => partOf(ctx, householdId, name)),
+    getParts(ctx, householdId, ...parts),
   ])
   return (
     household &&
-    ({
-      __proto__: UNREAD,
-      ...household,
-      ...Object.fromEntries(parts.map((name, at) => [name, read[at]])),
-    } as unknown as Household<Read>)
+    ({ __proto__: UNREAD, ...household, ...read } as unknown as Household<Read>)
   )
 }
 

@@ -112,6 +112,6 @@ const leave = mutation({
   },
 })
 
-export const view = homeView((home) => home.racing ?? rules.NOTHING)
+export const view = homeView(['racing'], (home) => home.racing ?? rules.NOTHING)
 
 export const racingApi = { ready, finish, leave }

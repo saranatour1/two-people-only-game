@@ -186,6 +186,9 @@ const park = mutation({
   },
 })
 
-export const view = homeView(({ rental }) => rental ?? rules.NOTHING)
+export const view = homeView(
+  ['rental'],
+  ({ rental }) => rental ?? rules.NOTHING,
+)
 
 export const rentalApi = { rent, park }
