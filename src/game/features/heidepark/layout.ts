@@ -1,4 +1,5 @@
 import type { Block } from '../../world/levels'
+import { nachtflugTrack } from './coasters.ts'
 
 type At = { x: number; z: number }
 type Point = readonly [x: number, z: number]
@@ -325,6 +326,59 @@ export const PATHS: ReadonlyArray<{ half: number; line: Array<Point> }> = (
         [710, 386],
       ],
     ],
+    [
+      1.8,
+      [
+        [555, 72],
+        [557, 58],
+        [556, 40],
+        [566, 33],
+        [584, 33],
+      ],
+    ],
+    [
+      1.8,
+      [
+        [402, 124],
+        [424, 104],
+        [455, 82],
+        [488, 104],
+        [497, 116],
+      ],
+    ],
+    [
+      1.8,
+      [
+        [836, 404],
+        [860, 420],
+        [874, 416],
+        [872, 384],
+      ],
+    ],
+    [
+      1.8,
+      [
+        [78, 516],
+        [66, 528],
+        [52, 536],
+      ],
+    ],
+    [
+      1.6,
+      [
+        [178, 446],
+        [172, 460],
+        [158, 470],
+        [150, 478],
+      ],
+    ],
+    [
+      1.6,
+      [
+        [600, 374],
+        [601, 390],
+      ],
+    ],
   ] satisfies Array<[number, Array<Point>]>
 ).map(([half, line]) => ({ half, line: smooth(line, false) }))
 
@@ -427,7 +481,7 @@ export const GATEHOUSES: ReadonlyArray<House> = [-1, 1].map((side) => ({
   rise: 4.2,
 }))
 export const HUTS: ReadonlyArray<House> = [
-  [130, 468],
+  [110, 472],
   [372, 292],
   [500, 372],
   [742, 412],
@@ -461,6 +515,69 @@ const POST = 0.3
 export const STATION_POSTS: ReadonlyArray<At> = [-2, 6, 14, 22, 30].map(
   (z) => ({ x: COASTER.x - 6.6, z: COASTER.z + z }),
 )
+
+const here = (x: number, z: number) => ({ x: MIDDLE.x + x, z: MIDDLE.z + z })
+const area = (minX: number, maxX: number, minZ: number, maxZ: number) => ({
+  ...here((minX + maxX) / 2, (minZ + maxZ) / 2),
+  w: maxX - minX,
+  d: maxZ - minZ,
+})
+export const PLATFORMS = {
+  kalmar: area(48, 66, 6.4, 11.4),
+  nachtflug: area(16, 36, -121.2, -116),
+  heidebahnWest: area(-189.4, -186, -6, 14),
+  heidebahnEast: area(153.7, 157.4, -56, -34),
+  wildwasser: area(-14, -3, 104.2, 108.6),
+} as const
+export const CENTRES = {
+  freifall: here(-20, -86),
+  riesenrad: here(41.6, 35.5),
+  kettenflieger: here(152, 50),
+  windjammer: here(-139.5, 64),
+  karussell: here(-188, 85),
+} as const
+export const ZONES: ReadonlyArray<Block> = [area(-34, 172, -186.2, -121.9)]
+const FOOTPRINTS: ReadonlyArray<Block> = [
+  area(40, 74, 0, 5.8),
+  { ...CENTRES.freifall, w: 10, d: 10 },
+  { ...CENTRES.riesenrad, w: 10.8, d: 5.2 },
+  { ...CENTRES.kettenflieger, w: 15.6, d: 15.6 },
+  { ...CENTRES.windjammer, w: 10.6, d: 13 },
+  { ...CENTRES.karussell, w: 12.2, d: 12.2 },
+]
+
+type Placed = At & { turn: number }
+const FACES = {
+  north: Math.PI,
+  south: 0,
+  east: Math.PI / 2,
+  west: -Math.PI / 2,
+}
+export const STALL = { w: 3.2, d: 2.2 }
+export const STALLS: ReadonlyArray<Placed & { sells: number }> = (
+  [
+    [-198, 69.6, 'north', 0],
+    [-197.4, 57.4, 'south', 1],
+    [-154, -7, 'south', 2],
+    [-104.5, -80, 'west', 3],
+    [-41, -7, 'east', 4],
+    [-14, 7.4, 'north', 0],
+    [-30, 9.8, 'north', 5],
+    [66, 28, 'north', 2],
+    [100, 9, 'south', 3],
+    [59, -72, 'south', 1],
+    [-30, 113, 'north', 4],
+    [135, 21, 'north', 5],
+    [97, 71, 'north', 0],
+  ] satisfies Array<[number, number, keyof typeof FACES, number]>
+).map(([x, z, way, sells]) => ({ ...here(x, z), turn: FACES[way], sells }))
+export const FOUNTAINS = [SQUARES[1], SQUARES[2]].map(({ x, z }, i) => ({
+  x,
+  z,
+  r: i ? 3.1 : 2.4,
+}))
+export const HEAD = here(190, 5)
+export const HEAD_LIFT_M = 5
 
 export const LAMPS: ReadonlyArray<At> = (
   [
@@ -509,7 +626,7 @@ export const FENCES = [
   [PARK.minZ, GATE.z - HOUSES_END],
   [GATE.z + HOUSES_END, PARK.maxZ],
 ] as const
-export const BLOCKS: ReadonlyArray<Block> = [
+const SOLIDS: ReadonlyArray<Block> = [
   ...[...GATEHOUSES, ...HUTS].map(({ x, z, w, d }) => ({
     x,
     z,
@@ -528,6 +645,68 @@ export const BLOCKS: ReadonlyArray<Block> = [
   },
   ...STATION_POSTS.map((at) => ({ ...at, w: POST, d: POST })),
   ...LAMPS.map((at) => ({ ...at, w: 0.24, d: 0.24 })),
+  ...FOOTPRINTS,
+  ...STALLS.map(({ x, z, turn }) => ({
+    x,
+    z,
+    w: Math.abs(Math.sin(turn)) > 0.5 ? STALL.d : STALL.w,
+    d: Math.abs(Math.sin(turn)) > 0.5 ? STALL.w : STALL.d,
+  })),
+  ...FOUNTAINS.map(({ x, z, r }) => ({ x, z, w: r * 1.8, d: r * 1.8 })),
+]
+
+export type Furniture = Placed & { kind: 'bench' | 'bin' | 'bed' }
+const FURNISHED_EVERY_M = 11
+const KINDS = ['bench', 'bed', 'bin', 'bed'] as const
+function furnish(): Array<Furniture> {
+  const placed: Array<Furniture> = []
+  PATHS.forEach(({ half, line }, path) => {
+    let gone = 5
+    line.forEach(([ax, az], i) => {
+      if (!i) return
+      const [bx, bz] = line[i - 1]
+      const long = Math.hypot(ax - bx, az - bz)
+      gone += long
+      if (gone < FURNISHED_EVERY_M || long < 0.01) return
+      const [dx, dz] = [(ax - bx) / long, (az - bz) / long]
+      const side = (placed.length + path) % 2 ? 1 : -1
+      const out = half + 0.95
+      const at = { x: ax - dz * side * out, z: az + dx * side * out }
+      if (
+        !inPark(at, -3) ||
+        offPath(at) < 0.6 ||
+        isWet(at, 1.2) ||
+        distanceTo(RAILWAY, at, true) < 2.6 ||
+        Object.values(CENTRES).some(
+          (one) => Math.hypot(one.x - at.x, one.z - at.z) < 9.5,
+        ) ||
+        [...SOLIDS, ...ZONES, ...Object.values(PLATFORMS)].some(
+          ({ x, z, w, d }) =>
+            Math.abs(at.x - x) < w / 2 + 1.5 &&
+            Math.abs(at.z - z) < d / 2 + 1.5,
+        )
+      )
+        return
+      gone = 0
+      placed.push({
+        ...at,
+        turn: Math.atan2(dz * side, -dx * side),
+        kind: KINDS[placed.length % KINDS.length],
+      })
+    })
+  })
+  return placed
+}
+export const FURNITURE = furnish()
+export const BLOCKS: ReadonlyArray<Block> = [
+  ...SOLIDS,
+  ...ZONES,
+  ...FURNITURE.filter(({ kind }) => kind !== 'bed').map(({ x, z, kind }) => ({
+    x,
+    z,
+    w: kind === 'bench' ? 1.1 : 0.5,
+    d: kind === 'bench' ? 1.1 : 0.5,
+  })),
 ]
 
 export function seededDice(x: number, z: number, salt = 0) {
@@ -536,13 +715,37 @@ export function seededDice(x: number, z: number, salt = 0) {
 }
 
 const TREE_CLEARANCE_M = { path: 1.8, water: 1.6, railway: 2.6, block: 2.4 }
+const CLEARINGS: ReadonlyArray<At & { r: number }> = [
+  { ...CENTRES.freifall, r: 11 },
+  { ...CENTRES.riesenrad, r: 15 },
+  { ...CENTRES.kettenflieger, r: 15 },
+  { ...CENTRES.windjammer, r: 13 },
+  { ...CENTRES.karussell, r: 12 },
+]
+const TREE_TOP_M = 13
+const UNDER_TRACK_M = 6
+const lowTrack = () =>
+  nachtflugTrack().spots.filter(({ y }, i) => i % 6 === 0 && y < TREE_TOP_M + 4)
+const isCleared = (at: At) =>
+  CLEARINGS.some(({ x, z, r }) => Math.hypot(at.x - x, at.z - z) < r) ||
+  Object.values(PLATFORMS).some(
+    ({ x, z, w, d }) =>
+      Math.abs(at.x - x) < w / 2 + 6 && Math.abs(at.z - z) < d / 2 + 5,
+  ) ||
+  (at.z < PLATFORMS.nachtflug.z &&
+    lowTrack().some(
+      ({ x, z }) =>
+        Math.hypot(at.x - MIDDLE.x - x, at.z - MIDDLE.z - z) < UNDER_TRACK_M,
+    ))
 const isTaken = (at: At) =>
+  isCleared(at) ||
+  FURNITURE.some(({ x, z }) => Math.hypot(at.x - x, at.z - z) < 1.6) ||
   isWet(at, TREE_CLEARANCE_M.water) ||
   offPath(at) < TREE_CLEARANCE_M.path ||
   distanceTo(RAILWAY, at, true) < TREE_CLEARANCE_M.railway ||
   (Math.abs(at.z - GATE.z) < 24 && at.x < GATE.x + 22) ||
   (Math.abs(at.z - STATION.z) < 26 && Math.abs(at.x - STATION.x) < 14) ||
-  BLOCKS.some(
+  SOLIDS.some(
     ({ x, z, w, d }) =>
       Math.abs(at.x - x) < w / 2 + TREE_CLEARANCE_M.block &&
       Math.abs(at.z - z) < d / 2 + TREE_CLEARANCE_M.block,

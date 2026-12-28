@@ -1,77 +1,55 @@
 import { useMutation } from 'convex/react'
 import { Suspense, lazy, useEffect, useRef, useState } from 'react'
-import { Quaternion, Vector3 } from 'three'
 import { api } from '~/lib/api'
 import { isAboard } from '../../world/aboard'
 import { beside } from '../../world/levels'
 import type { Spot } from '../../world/spot'
 import { board, mover, standAt, useRide, walker } from '../../world/walker'
-import type { Ride, View } from '../../world/walker'
-import { CoasterIcon, TicketIcon } from '../../ui/icons'
+import {
+  BoatIcon,
+  CarouselIcon,
+  CoasterIcon,
+  TicketIcon,
+  TowerIcon,
+  WheelIcon,
+} from '../../ui/icons'
 import { useTouch } from '../../touch'
 import { useNow } from '../../use-now'
 import type { Additions, FeatureGame } from '../feature'
 import { hold } from '../moves/movement'
 import { rideTime } from './clock'
-import { ARRIVAL, BLOCKS, COASTER, MIDDLE, STATION, inPark } from './layout'
+import { ARRIVAL, BLOCKS, MIDDLE, inPark } from './layout'
 import {
-  ASIDE,
-  CAR_FLOOR_HEIGHT_M,
-  ROWS,
+  RIDES,
+  awayFrom,
   nextIn,
-  rowFrame,
-  seatOf,
-  spotOf,
-  trainAt,
-  waitingTrain,
-} from './track'
-import type { SeatIn } from './track'
+  platformNear,
+  seatedOn,
+  viewOf,
+  waitingGroup,
+} from './rides'
+import type { Attraction, Seat } from './rides'
 
 const Park = lazy(() => import('./scene'))
 
-export const NAME = 'Koloss'
 const TOLD_MS = 7_000
 const GATES_CLOSE_BEFORE_MS = 1_500
 const PARK_SHOWN_WITHIN_M = 60
+const REACH_M = 5
+const ON_PLATFORM_M = 1.2
 
-const VIEW = { behind: 3.1, above: 1.05, head: 0.72, down: 0.2 }
-const tilted = new Quaternion()
-const aim = new Quaternion()
-const [ACROSS, UPWARD] = [new Vector3(1, 0, 0), new Vector3(0, 1, 0)]
-
-function viewFrom(seat: SeatIn, aside: number, down: number): View {
-  const now = rideTime()
-  const { at, turn } = rowFrame(seat, now)
-  aim
-    .copy(turn)
-    .multiply(tilted.setFromAxisAngle(UPWARD, aside))
-    .multiply(tilted.setFromAxisAngle(ACROSS, down + VIEW.down))
-  const head = new Vector3(0, CAR_FLOOR_HEIGHT_M + VIEW.head, 0)
-    .applyQuaternion(turn)
-    .add(at)
-  const up = new Vector3(0, 1, 0).applyQuaternion(turn)
-  const eye = new Vector3(0, 0, -VIEW.behind)
-    .applyQuaternion(aim)
-    .add(head)
-    .addScaledVector(up, VIEW.above)
-  const look = new Vector3(0, 0, 8)
-    .applyQuaternion(aim)
-    .add(head)
-    .addScaledVector(up, VIEW.above)
-  return {
-    eye,
-    look,
-    up,
-    at: { x: at.x, z: at.z },
-    speed: trainAt(seat.train, now).speed,
-  }
+const ICONS: Record<string, typeof CoasterIcon> = {
+  freifall: TowerIcon,
+  riesenrad: WheelIcon,
+  kettenflieger: CarouselIcon,
+  karussell: CarouselIcon,
+  windjammer: BoatIcon,
+  wildwasser: BoatIcon,
+  heidebahn: TicketIcon,
 }
 
-const platformAt = (seat: SeatIn) => ({
-  x: COASTER.x - 1.9 - (seat.side ? 0 : 0.7),
-  z: spotOf(seat).z,
-  turn: -Math.PI / 2,
-})
+const seconds = (from: number, to: number) =>
+  Math.max(1, Math.ceil((to - from) / 1000))
 
 export function useHeidepark(game: FeatureGame | null): Additions | null {
   const now = useNow()
@@ -92,11 +70,14 @@ export function useHeidepark(game: FeatureGame | null): Additions | null {
   const there = game?.partner?.spot
   const theirs =
     there?.place === 'town' && isAboard(there.gesture?.id)
-      ? seatOf(there)
+      ? seatedOn(there)
       : null
-  const mine = riding ? seatOf(walker) : null
+  const mine = riding ? seatedOn(walker) : null
   const together =
-    mine !== null && theirs !== null && mine.train === theirs.train
+    mine !== null &&
+    theirs !== null &&
+    mine.ride === theirs.ride &&
+    mine.seat.group === theirs.seat.group
   const wasTogether = useRef(false)
   useEffect(() => {
     if (!riding) wasTogether.current = false
@@ -104,20 +85,20 @@ export function useHeidepark(game: FeatureGame | null): Additions | null {
       wasTogether.current = true
   })
 
+  const getOff = (ride: Attraction, seat: Seat, isDone: boolean) => {
+    const steps = isDone ? ride.exit : (ride.stepOff ?? ride.exit)
+    standAt(steps(seat))
+    setUntil(null)
+  }
   const isBack = riding && until !== null && now >= until.back
   useEffect(() => {
-    if (!isBack) return
-    standAt(platformAt(seatOf(walker)))
-    setUntil(null)
-    setTold(
-      wasTogether.current
-        ? 'You both held on. Nobody has to know about the screaming.'
-        : 'Your legs are a little soft.',
-    )
+    if (!isBack || !mine) return
+    getOff(mine.ride, mine.seat, true)
+    setTold(mine.ride.told[wasTogether.current ? 'both' : 'alone'])
     rode().catch(() => undefined)
   }, [isBack])
   useEffect(() => {
-    if (riding && !isFree) standAt(platformAt(seatOf(walker)))
+    if (riding && !isFree && mine) getOff(mine.ride, mine.seat, false)
   }, [riding, isFree])
 
   useEffect(() => {
@@ -141,88 +122,89 @@ export function useHeidepark(game: FeatureGame | null): Additions | null {
   const { place, outfit, house, partner, petAt } = game
   const isNear = place === 'town' && inPark(walker, PARK_SHOWN_WITHIN_M)
 
-  const getOn = () => {
+  const getOn = (ride: Attraction) => {
     if (petAt?.at === 'out' && petAt.userId === game.me._id)
       return setTold(`${house.petName} is too short for this ride.`)
-    const train = waitingTrain(rideTime())
-    if (train === null) return setTold('Too late. Wait for the next train.')
-    const seat: SeatIn = {
-      train,
-      row: (house.flat ?? 0) % ROWS,
+    const group = waitingGroup(ride, rideTime(), walker)
+    if (group === null) return setTold('Too late. Wait for the next one.')
+    const { leaves, back } = ride.at(group, rideTime())
+    if (leaves - rideTime() < GATES_CLOSE_BEFORE_MS)
+      return setTold('The bars are down already. Wait for the next one.')
+    const seat: Seat = {
+      group,
+      row: (house.flat ?? 0) % ride.rows,
       side: outfit,
     }
-    const { leaves, back } = trainAt(train, rideTime())
-    if (leaves - rideTime() < GATES_CLOSE_BEFORE_MS)
-      return setTold('The bars are down already. Wait for the next train.')
-    standAt(spotOf(seat))
-    const ride: Ride = {
+    standAt(ride.spotOf(seat))
+    board({
       move: 'coaster',
       go: () => undefined,
-      view: (aside, down) => viewFrom(seat, aside, down),
-    }
-    board(ride)
+      view: (aside, down) => viewOf({ ride, seat }, rideTime(), aside, down),
+    })
     setUntil({ leaves, back })
     setTold(null)
   }
 
   const waits = until !== null && now < until.leaves
+  const near = isNear
+    ? RIDES.reduce<{ ride: Attraction; away: number } | null>((best, ride) => {
+        const away = awayFrom(ride, walker)
+        return best && best.away <= away ? best : { ride, away }
+      }, null)
+    : null
   const spots: Array<Spot> = []
-  if (isNear && isFree) {
-    const spot = {
-      id: 'koloss',
-      group: 'koloss',
-      x: COASTER.x - ASIDE,
-      z: STATION.z,
+  if (isNear && isFree && riding && mine && waits)
+    spots.push({
+      id: `${mine.ride.id}-off`,
+      group: 'heidepark',
+      x: walker.x,
+      z: walker.z,
       y: 1.5,
-    }
-    if (riding) {
-      if (waits)
-        spots.push({
-          ...spot,
-          id: 'koloss-off',
-          x: walker.x,
-          z: walker.z,
-          label: 'Get off',
-          run: () => {
-            standAt(platformAt(seatOf(walker)))
-            setUntil(null)
-          },
-        })
-    } else if (waitingTrain(now) !== null)
+      label: 'Get off',
+      run: () => getOff(mine.ride, mine.seat, false),
+    })
+  else if (isNear && isFree && !riding && near && near.away < REACH_M * 2) {
+    const { ride } = near
+    const group = waitingGroup(ride, now, walker)
+    if (group !== null) {
+      const area = ride.platforms[platformNear(ride, walker)]
+      const goes = ride.goes ? ` ${ride.goes(group)}` : ''
+      const isWaitingForYou =
+        theirs?.ride === ride && theirs.seat.group === group && partner
       spots.push({
-        ...spot,
-        z: Math.min(
-          STATION.z + STATION.d / 2,
-          Math.max(STATION.z - STATION.d / 2, walker.z),
+        id: ride.id,
+        group: 'heidepark',
+        x: Math.min(
+          area.x + area.w / 2,
+          Math.max(area.x - area.w / 2, walker.x),
         ),
-        away: ({ x, z }) =>
-          Math.hypot(
-            x - COASTER.x,
-            Math.max(0, Math.abs(z - STATION.z) - STATION.d / 2),
-          ),
-        reach: 7,
-        label:
-          theirs && partner ? `Sit beside ${partner.name}` : `Ride the ${NAME}`,
-        run: getOn,
+        z: Math.min(
+          area.z + area.d / 2,
+          Math.max(area.z - area.d / 2, walker.z),
+        ),
+        y: 1.5,
+        away: (at) => awayFrom(ride, at),
+        reach: REACH_M,
+        label: isWaitingForYou
+          ? `Sit beside ${partner.name}`
+          : `Ride the ${ride.name}${goes}`,
+        run: () => getOn(ride),
       })
+    }
   }
 
-  const seconds = (at: number) => Math.max(1, Math.ceil((at - now) / 1000))
-  const onPlatform =
-    isNear &&
-    Math.abs(walker.x - STATION.x) < STATION.w / 2 + 1 &&
-    Math.abs(walker.z - STATION.z) < STATION.d / 2 + 1
   let notice = told
   if (!told && riding && until && waits)
-    notice = `Leaves in ${seconds(until.leaves)} s.${
+    notice = `Leaves in ${seconds(now, until.leaves)} s.${
       partner?.spot && !together ? ` ${partner.name} can still get in.` : ''
     }${touch ? '' : ' Space puts your hands up.'}`
-  else if (!told && !riding && onPlatform) {
-    const train = waitingTrain(now)
+  else if (!told && !riding && near && near.away < ON_PLATFORM_M) {
+    const { ride } = near
+    const group = waitingGroup(ride, now, walker)
     notice =
-      train === null
-        ? `The next train is here in ${seconds(nextIn(now))} s.`
-        : `This train leaves in ${seconds(trainAt(train, now).leaves)} s.`
+      group === null
+        ? `${ride.name}: the next one is here in ${seconds(now, nextIn(ride, now))} s.`
+        : `${ride.name}: leaves in ${seconds(now, ride.at(group, now).leaves)} s.`
   }
 
   return {
@@ -250,25 +232,20 @@ export function useHeidepark(game: FeatureGame | null): Additions | null {
         run: () => game.go('town', beside(ARRIVAL, outfit)),
       },
       ...(isNear
-        ? [
-            {
-              id: 'koloss',
-              name: NAME,
-              detail: 'Roller coaster',
-              Icon: CoasterIcon,
-              x: COASTER.x + 20,
-              z: COASTER.z,
-              y: 30,
-              run: () =>
-                game.go(
-                  'town',
-                  beside(
-                    { x: STATION.x - 1, z: STATION.z + 6, turn: Math.PI / 2 },
-                    outfit,
-                  ),
-                ),
-            },
-          ]
+        ? RIDES.map((ride) => ({
+            id: ride.id,
+            name: ride.name,
+            detail: ride.detail,
+            Icon: ICONS[ride.id] ?? CoasterIcon,
+            x: ride.middle.x,
+            z: ride.middle.z,
+            y: ride.high,
+            run: () =>
+              game.go(
+                'town',
+                beside(ride.exit({ group: 1, row: 0, side: 0 }), outfit),
+              ),
+          }))
         : []),
     ],
     notice,

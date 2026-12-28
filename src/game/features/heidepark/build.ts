@@ -1,9 +1,6 @@
 import {
   BoxGeometry,
-  BufferGeometry,
   CanvasTexture,
-  Color,
-  Float32BufferAttribute,
   InstancedMesh,
   Matrix4,
   Quaternion,
@@ -13,10 +10,10 @@ import {
   Vector2,
   Vector3,
 } from 'three'
-import type { Material } from 'three'
+import type { BufferGeometry, Material } from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { Builder, shade, tint } from '../../outdoors/builder'
-import type { Tint, Vec } from '../../outdoors/builder'
+import type { Vec } from '../../outdoors/builder'
 import {
   BOARD,
   BOOTHS,
@@ -39,9 +36,14 @@ import {
   seededDice,
 } from './layout'
 import type { House } from './layout'
+import { kalmarTrack, nachtflugTrack } from './coasters'
+import { RIDES } from './rides'
+import { GRAIN, UP, beams, box, swept, unit } from './steel'
+import type { Points } from './steel'
+import { newParts } from './parts'
+import type { Parts } from './parts'
 import { CAR, CAR_FLOOR_HEIGHT_M, ROW, frameAt, track } from './track'
 
-type Points = ReadonlyArray<readonly [number, number]>
 const near = (points: Points): Array<readonly [number, number]> =>
   points.map(([x, z]) => [x - MIDDLE.x, z - MIDDLE.z])
 const closer = <T extends { x: number; z: number }>(at: T): T => ({
@@ -50,7 +52,6 @@ const closer = <T extends { x: number; z: number }>(at: T): T => ({
   z: at.z - MIDDLE.z,
 })
 
-const GRAIN = 1.2
 const OAK = tint('#6d5038')
 const PALE = tint('#d9bd92')
 const WHITE = tint('#ffffff')
@@ -58,11 +59,6 @@ const CREAM = tint('#f4ead2')
 const IRON = tint('#2c3130')
 const HEATHER = tint('#7a3f73')
 const LEAF = tint('#4d7a49')
-
-type Parts = Record<
-  'wood' | 'brick' | 'plaster' | 'tiles' | 'plain' | 'glass' | 'stone',
-  Builder
->
 
 function roof(
   { tiles, wood }: Parts,
@@ -378,39 +374,6 @@ export function water() {
   return mergeGeometries(pieces)
 }
 
-const unit = new BoxGeometry(1, 1, 1)
-const UP = new Vector3(0, 1, 0)
-
-function beams(
-  list: ReadonlyArray<readonly [from: Vector3, to: Vector3, thick: number]>,
-  material: Material,
-) {
-  const mesh = new InstancedMesh(unit, material, list.length)
-  const [way, side, over] = [new Vector3(), new Vector3(), new Vector3()]
-  const [matrix, size, middle] = [new Matrix4(), new Vector3(), new Vector3()]
-  const color = new Color()
-  list.forEach(([from, to, thick], index) => {
-    way.subVectors(to, from)
-    const long = way.length()
-    way.normalize()
-    side.crossVectors(Math.abs(way.y) > 0.98 ? new Vector3(1, 0, 0) : UP, way)
-    side.normalize()
-    over.crossVectors(way, side)
-    matrix
-      .makeBasis(side, over, way)
-      .scale(size.set(thick, thick, long))
-      .setPosition(middle.addVectors(from, to).multiplyScalar(0.5))
-    mesh.setMatrixAt(index, matrix)
-    mesh.setColorAt(
-      index,
-      color.setScalar(0.74 + seededDice(middle.x, middle.z, middle.y) * 0.32),
-    )
-  })
-  mesh.castShadow = mesh.receiveShadow = true
-  mesh.computeBoundingSphere()
-  return mesh
-}
-
 const TIMBER_FRAME_EVERY_M = 4.6
 const LEVELS = 5.2
 
@@ -467,60 +430,22 @@ function timber() {
   return list
 }
 
-function swept(
-  outlines: ReadonlyArray<{ corners: Points; paint: Tint }>,
-  every: number,
-) {
-  const { long } = track()
-  const count = Math.round(long / every)
-  const frames = Array.from({ length: count + 1 }, (_, i) => {
-    const { at, turn } = frameAt((i / count) * long)
-    return { at: at.setX(at.x - MIDDLE.x).setZ(at.z - MIDDLE.z), turn }
-  })
-  const position: Array<number> = []
-  const color: Array<number> = []
-  const uv: Array<number> = []
-  const index: Array<number> = []
-  const point = new Vector3()
-  for (const { corners, paint } of outlines)
-    corners.forEach((from, corner) => {
-      const to = corners[(corner + 1) % corners.length]
-      const first = position.length / 3
-      frames.forEach(({ at, turn }, i) => {
-        for (const [end, [x, y]] of [from, to].entries()) {
-          point.set(x, y, 0).applyQuaternion(turn).add(at)
-          position.push(point.x, point.y, point.z)
-          color.push(...paint)
-          uv.push((i * every) / GRAIN, end * 0.25)
-        }
-        if (!i) return
-        const b = first + i * 2
-        index.push(b - 2, b, b - 1, b - 1, b, b + 1)
-      })
-    })
-  const geometry = new BufferGeometry()
-  geometry.setAttribute('position', new Float32BufferAttribute(position, 3))
-  geometry.setAttribute('color', new Float32BufferAttribute(color, 3))
-  geometry.setAttribute('uv', new Float32BufferAttribute(uv, 2))
-  geometry.setIndex(index)
-  geometry.computeVertexNormals()
-  return geometry
-}
-
-const box = (x: number, y: number, w: number, h: number): Points => [
-  [x - w / 2, y - h / 2],
-  [x + w / 2, y - h / 2],
-  [x + w / 2, y + h / 2],
-  [x - w / 2, y + h / 2],
-]
-
 const GAUGE = 0.56
 const RAILING = { out: 1.32, up: 0.72 }
+
+const localFrameAt = (metres: number) => {
+  const frame = frameAt(metres)
+  frame.at.x -= MIDDLE.x
+  frame.at.z -= MIDDLE.z
+  return frame
+}
 
 export function coaster(wood: Material, bulb: Material) {
   const { long } = track()
   const pale = shade(PALE, 1.05)
   const rails = swept(
+    localFrameAt,
+    long,
     [-1, 1].flatMap((side) => [
       { corners: box(side * GAUGE, -0.2, 0.24, 0.34), paint: pale },
       ...[RAILING.up, RAILING.up / 2].map((up) => ({
@@ -531,6 +456,8 @@ export function coaster(wood: Material, bulb: Material) {
     1,
   )
   const steel = swept(
+    localFrameAt,
+    long,
     [-1, 1].map((side) => ({
       corners: box(side * GAUGE, -0.015, 0.13, 0.03),
       paint: tint('#9aa0a3'),
@@ -673,15 +600,7 @@ export function car(paint: string, isFirst: boolean) {
 }
 
 export function build() {
-  const parts: Parts = {
-    wood: new Builder(),
-    brick: new Builder(),
-    plaster: new Builder(),
-    tiles: new Builder(),
-    plain: new Builder(),
-    glass: new Builder(),
-    stone: new Builder(),
-  }
+  const parts = newParts()
   gate(parts)
   for (const hut of HUTS) house(parts, closer(hut))
   station(parts)
@@ -868,13 +787,27 @@ export function mapPicture() {
     '#a8322d',
     2.6,
   )
+  for (const [course, paint] of [
+    [kalmarTrack(), '#2f8790'],
+    [nachtflugTrack(), '#5d7f6b'],
+  ] as const)
+    stroke(
+      course.spots.map(({ x, z }) => [x + MIDDLE.x, z + MIDDLE.z] as const),
+      paint,
+      2.2,
+    )
   pen.restore()
-  const label = (text: string, at: { x: number; z: number }, up = 0) => {
+  const label = (
+    text: string,
+    at: { x: number; z: number },
+    up = 0,
+    size = 30,
+  ) => {
     const [x, y] = [
       20 + (at.x - PARK.minX) * dots,
       top + (at.z - PARK.minZ) * dots,
     ]
-    pen.font = `800 30px ${FONT}`
+    pen.font = `800 ${size}px ${FONT}`
     pen.lineWidth = 7
     pen.strokeStyle = '#fbf3df'
     pen.fillStyle = '#3b2a35'
@@ -883,6 +816,18 @@ export function mapPicture() {
     pen.fillText(text, x, y + up)
   }
   label('Koloss', { x: COASTER.x + 56, z: COASTER.z - 20 })
+  for (const { id, name, middle } of RIDES) {
+    if (id === 'koloss') continue
+    const [x, y] = [
+      20 + (middle.x - PARK.minX) * dots,
+      top + (middle.z - PARK.minZ) * dots,
+    ]
+    pen.fillStyle = '#b03a30'
+    pen.beginPath()
+    pen.arc(x, y, 7, 0, Math.PI * 2)
+    pen.fill()
+    label(name, middle, -12, 21)
+  }
   label('You are here', { x: GATE.x + 34, z: GATE.z }, 44)
   pen.fillStyle = '#7a3f73'
   pen.fillRect(0, 0, wide, 62)

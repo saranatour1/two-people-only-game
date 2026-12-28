@@ -1,5 +1,17 @@
-import { Euler, Matrix4, Quaternion, Vector3 } from 'three'
+import { Euler, Quaternion, Vector3 } from 'three'
+import {
+  DOTS_EVERY_M,
+  GRAVITY,
+  UPWARD,
+  facing,
+  frameOn,
+  run,
+  trainOn,
+} from './course.ts'
+import type { Course, Frame, Pace } from './course.ts'
 import { COASTER } from './layout.ts'
+
+export type { Frame }
 
 const START = { x: 0, z: 30 }
 const NORTH = Math.PI
@@ -61,7 +73,6 @@ function heightAt(s: number) {
   return low + (high - low) * share
 }
 
-const TRACK_POINT_EVERY_M = 0.5
 type Dot = { at: Vector3; turn: number; bend: number }
 
 function lay() {
@@ -74,7 +85,7 @@ function lay() {
     const long = 'r' in piece ? Math.PI * piece.r : piece.long
     const bend = 'r' in piece ? (piece.side === 'left' ? 1 : -1) / piece.r : 0
     let s = left
-    for (; s < long; s += TRACK_POINT_EVERY_M) {
+    for (; s < long; s += DOTS_EVERY_M) {
       const angle = turn + bend * s
       const [px, pz] = bend
         ? [
@@ -107,62 +118,25 @@ function lay() {
   return dots
 }
 
-const GRAVITY = 9.81
-const TRAIN_SPEEDS = { slow: 0.6, station: 4, lift: 8.5 }
-const TRACK_DRAG = { rolls: 0.012, wind: 0.00045 }
-const BRAKE_STRENGTHS = { before: 9, inside: 3 }
 export const TRAIN_STOPS_AT_M = 28
-function run(dots: ReadonlyArray<Dot>) {
-  const count = dots.length
-  const along = [0]
-  for (let i = 1; i <= count; i++)
-    along.push(along[i - 1] + dots[i % count].at.distanceTo(dots[i - 1].at))
-  const long = along[count]
-  const speeds: Array<number> = []
-  let v = TRAIN_SPEEDS.station
-  for (let i = 0; i <= count; i++) {
-    const flat = i * TRACK_POINT_EVERY_M
-    const metres = i ? along[i] - along[i - 1] : 0
-    if (flat <= TRAIN_STOPS_AT_M)
-      v = Math.max(
-        TRAIN_SPEEDS.slow,
-        Math.min(
-          TRAIN_SPEEDS.station,
-          Math.sqrt(BRAKE_STRENGTHS.inside * (TRAIN_STOPS_AT_M - flat)),
-        ),
-      )
-    else if (flat < LIFT.from)
-      v = Math.min(TRAIN_SPEEDS.station, Math.sqrt(v * v + 2.4 * metres))
-    else if (flat < LIFT.to)
-      v = Math.min(TRAIN_SPEEDS.lift, Math.sqrt(v * v + 2.4 * metres))
-    else {
-      const down = dots[i - 1].at.y - dots[i % count].at.y
-      const lost =
-        (TRACK_DRAG.rolls * GRAVITY + TRACK_DRAG.wind * v * v) * metres
-      v = Math.sqrt(Math.max(9, v * v + 2 * GRAVITY * down - 2 * lost))
-      const rest = long - along[i]
-      v = Math.min(
-        v,
-        Math.sqrt(TRAIN_SPEEDS.station ** 2 + BRAKE_STRENGTHS.before * rest),
-      )
-    }
-    speeds.push(v)
-  }
-  const times = [0]
-  for (let i = 1; i <= count; i++)
-    times.push(
-      times[i - 1] +
-        (2 * (along[i] - along[i - 1])) / (speeds[i] + speeds[i - 1]),
-    )
-  return { along, speeds, times, long, takes: times[count] }
+const PACE: Pace = {
+  stopsAt: TRAIN_STOPS_AT_M,
+  drives: [
+    { from: 0, to: LIFT.from, speed: 4, pull: 2.4 },
+    { from: LIFT.from, to: LIFT.to, speed: 8.5, pull: 2.4 },
+  ],
+  drag: { rolls: 0.012, wind: 0.00045 },
+  slowest: 3,
+  into: { slow: 0.6, station: 4, inside: 3, before: 9 },
 }
 
 const MAX_BANKING = 1.05
 const BANKING_EASES_POINTS = 26
 
-function make() {
+function make(): Course {
   const dots = lay()
-  const ran = run(dots)
+  const spots = dots.map(({ at }) => at)
+  const ran = run(spots, PACE)
   const count = dots.length
   const wanted = dots.map(({ bend }, i) =>
     Math.max(
@@ -170,11 +144,7 @@ function make() {
       Math.min(MAX_BANKING, Math.atan((bend * ran.speeds[i] ** 2) / GRAVITY)),
     ),
   )
-  const up = new Vector3(0, 1, 0)
   const ahead = new Vector3()
-  const side = new Vector3()
-  const over = new Vector3()
-  const basis = new Matrix4()
   const turns = dots.map((_, i) => {
     let lean = 0
     let weight = 0
@@ -187,42 +157,17 @@ function make() {
       .copy(dots[(i + 1) % count].at)
       .sub(dots[(i - 1 + count) % count].at)
       .normalize()
-    side.crossVectors(up, ahead).normalize()
-    over.crossVectors(ahead, side)
-    return new Quaternion()
-      .setFromRotationMatrix(basis.makeBasis(side, over, ahead))
-      .multiply(
-        new Quaternion().setFromAxisAngle(new Vector3(0, 0, 1), -lean / weight),
-      )
+    return facing(ahead, UPWARD).multiply(
+      new Quaternion().setFromAxisAngle(new Vector3(0, 0, 1), -lean / weight),
+    )
   })
-  return { ...ran, spots: dots.map(({ at }) => at), turns }
+  return { ...ran, spots, turns }
 }
-let made: ReturnType<typeof make> | undefined
+let made: Course | undefined
 export const track = () => (made ??= make())
 
-export type Frame = { at: Vector3; turn: Quaternion }
-
-function indexIn(list: ReadonlyArray<number>, value: number) {
-  let [low, high] = [1, list.length - 1]
-  while (low < high) {
-    const middle = (low + high) >> 1
-    if (list[middle] < value) low = middle + 1
-    else high = middle
-  }
-  return low
-}
-
-export function frameAt(metres: number, into?: Frame): Frame {
-  const { along, spots, turns, long } = track()
-  const s = ((metres % long) + long) % long
-  const next = indexIn(along, s)
-  const share = (s - along[next - 1]) / (along[next] - along[next - 1])
-  const frame = into ?? { at: new Vector3(), turn: new Quaternion() }
-  const to = next % spots.length
-  frame.at.lerpVectors(spots[next - 1], spots[to], share)
-  frame.turn.slerpQuaternions(turns[next - 1], turns[to], share)
-  return frame
-}
+export const frameAt = (metres: number, into?: Frame) =>
+  frameOn(track(), metres, into)
 
 const TRAINS = [0, 1] as const
 export type TrainId = (typeof TRAINS)[number]
@@ -231,36 +176,17 @@ export const ROUND_MS = 104_000
 const ridesMs = () => track().takes * 1000
 export const waitsMs = () => ROUND_MS - ridesMs()
 
-const phaseOf = (train: TrainId, now: number) =>
-  (now + (train * ROUND_MS) / 2) % ROUND_MS
-
 export function trainAt(train: TrainId, now: number) {
-  const phase = phaseOf(train, now)
-  const waits = waitsMs()
-  if (phase < waits)
-    return {
-      metres: TRAIN_STOPS_AT_M,
-      speed: 0,
-      isIn: true,
-      isLifted: false,
-      leaves: now + waits - phase,
-      back: now + ROUND_MS - phase,
-    }
-  const { along, times, speeds, takes } = track()
-  const begins = times[indexIn(along, TRAIN_STOPS_AT_M)]
-  const time = ((phase - waits) / 1000 + begins) % takes
-  const next = indexIn(times, time)
-  const share = (time - times[next - 1]) / (times[next] - times[next - 1])
-  const metres = along[next - 1] + (along[next] - along[next - 1]) * share
-  const flat = next * TRACK_POINT_EVERY_M
-  return {
-    metres,
-    speed: speeds[next - 1] + (speeds[next] - speeds[next - 1]) * share,
-    isIn: false,
-    isLifted: flat > LIFT.from && flat < LIFT.to,
-    leaves: now + ROUND_MS - phase + waits,
-    back: now + ROUND_MS - phase,
-  }
+  const { flat, ...is } = trainOn(
+    track(),
+    {
+      stopsAt: TRAIN_STOPS_AT_M,
+      round: ROUND_MS,
+      shift: (train * ROUND_MS) / 2,
+    },
+    now,
+  )
+  return { ...is, isLifted: !is.isIn && flat > LIFT.from && flat < LIFT.to }
 }
 
 export const waitingTrain = (now: number) =>

@@ -158,7 +158,7 @@ const PICTURES: ReadonlyArray<[ReactNode, ReadonlyArray<string>]> = [
   [STICKERS.married, ['marry']],
   [STICKERS.pfand, ['pfand']],
   [STICKERS.fish, ['fishing']],
-  [STICKERS.coaster, ['heidepark']],
+  [STICKERS.coaster, ['heidepark', 'heidepark-ride']],
   [STICKERS.set, ['obsession']],
   [STICKERS.sick, ['sick', 'nursed']],
   [STICKERS.hug, ['toe', 'scratch', 'bath']],

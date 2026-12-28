@@ -236,3 +236,13 @@ export function echo(audio: BaseAudioContext, seconds: number) {
   walls.buffer = buffer
   return walls
 }
+
+export function pluck(out: Out, pitch: number, volume: number, length: number) {
+  note(out, { pitch, volume, length, rise: 0.012 })
+  note(out, {
+    pitch: pitch * 2,
+    volume: volume * 0.35,
+    length: length * 0.6,
+    rise: 0.01,
+  })
+}
