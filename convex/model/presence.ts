@@ -1,3 +1,4 @@
+import { getAuthUserId } from '@convex-dev/auth/server'
 import { ConvexError, v } from 'convex/values'
 import { internal } from '../_generated/api'
 import type { Id } from '../_generated/dataModel'
@@ -8,7 +9,7 @@ import { forgetBedtime, sendToBedAt } from '../lib/bedtime'
 import { requireUserId } from '../lib/access'
 import { CHECK_IN_LASTS_MS } from '../lib/checkIn'
 import type { Resident } from '../lib/features'
-import { internalMutation, mutation } from '../lib/functions'
+import { internalMutation, mutation, query } from '../lib/functions'
 import { feed } from '../lib/players'
 import { patchRoom } from '../lib/rooms'
 import { PUT_TO_BED_AFTER_MS } from '../lib/sleep'
@@ -17,6 +18,7 @@ import {
   endOnline,
   extendVisit,
   onlineOf,
+  onlineRow,
   stayUntil,
   storeOnline,
 } from '../lib/online'
@@ -69,6 +71,16 @@ async function endVisitEarlier(ctx: MutationCtx, who: Resident, at: number) {
   else await storeOnline(ctx, who, { ...online, endsAt: at })
 }
 
+const onlineUntil = query({
+  args: {},
+  handler: async (ctx) => {
+    const userId = await getAuthUserId(ctx)
+    const householdId = userId && (await homeIdOf(ctx, userId))
+    if (!householdId) return null
+    return (await onlineRow(ctx, { userId, householdId }))?.endsAt ?? null
+  },
+})
+
 const checkIn = mutation({
   args: { tab: v.optional(tabValidator) },
   handler: async (ctx, { tab }) => {
@@ -119,4 +131,4 @@ export const checkOut = internalMutation({
   },
 })
 
-export const presenceApi = { checkIn }
+export const presenceApi = { checkIn, onlineUntil }

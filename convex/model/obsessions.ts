@@ -35,7 +35,7 @@ import type { Collector, Piece } from '../lib/obsessions'
 import { addTrash } from './trash'
 import { homeView } from '../lib/homeView'
 import { homeIdOf, playersIn, userOf, usersIn } from '../lib/users'
-import { getHousehold, patchHousehold } from '../lib/household'
+import { getHousehold, getParts, patchHousehold } from '../lib/household'
 import type { Household } from '../lib/household'
 import { neighbourAt, roomsAround } from '../lib/rooms'
 import { pay } from '../lib/money'
@@ -151,11 +151,11 @@ const board = query({
     const flats = await Promise.all(
       rooms.map(async (room) => ({
         ...room,
-        home: await getHousehold(ctx, room.householdId, 'obsessions'),
+        home: await getParts(ctx, room.householdId, 'obsessions'),
       })),
     )
     return flats.flatMap(({ householdId: theirs, flat, home }) =>
-      Object.values(home?.obsessions?.players ?? {}).flatMap((collector) =>
+      Object.values(home.obsessions?.players ?? {}).flatMap((collector) =>
         spare(collector, collector.swap)
           ? [
               {

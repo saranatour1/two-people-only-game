@@ -6,7 +6,7 @@ import { isWatched } from './milestones.ts'
 import { PARTS } from './parts/index.ts'
 import type { PartName } from './parts/index.ts'
 import type { Part as Stores } from './parts/part.ts'
-import { keyOfPart } from './parts/store.ts'
+import { keyOfPart, timesOfPart } from './parts/store.ts'
 
 type Row = Doc<'households'>
 type Stored = { [Name in keyof Required<Row>]: Row[Name] } & {
@@ -109,6 +109,17 @@ export async function getParts<Read extends HomePart>(
     ...Object.fromEntries(parts.map((name, at) => [name, read[at]])),
   } as unknown as Pick<WholeHousehold, Read>
 }
+
+export const playerTimesIn = async (
+  ctx: QueryCtx,
+  householdId: HouseholdId,
+): Promise<Pick<WholeHousehold, 'players'>> => ({
+  players: (await timesOfPart(
+    ctx.db,
+    householdId,
+    'players',
+  )) as WholeHousehold['players'],
+})
 
 export async function getHousehold<Read extends HomePart = never>(
   ctx: QueryCtx,

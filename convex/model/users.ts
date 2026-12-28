@@ -6,7 +6,6 @@ import { requireUser } from '../lib/access'
 import { internalMutation, mutation } from '../lib/functions'
 import { NO_ACCOUNT } from '../lib/account'
 import { isWearable, lookValidator } from '../lib/look'
-import { onlineRow } from '../lib/online'
 import { lookOf, shiftOf, storeLook } from '../lib/users'
 import type { User } from '../lib/users'
 
@@ -55,9 +54,6 @@ export const meOf = async (ctx: QueryCtx, { _id, householdId }: User) => ({
   householdId: householdId ?? null,
   shift: (await shiftOf(ctx, _id)) ?? null,
   look: await lookOf(ctx, _id),
-  onlineUntil: householdId
-    ? ((await onlineRow(ctx, { userId: _id, householdId }))?.endsAt ?? null)
-    : null,
 })
 
 const dress = mutation({

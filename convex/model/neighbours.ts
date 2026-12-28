@@ -11,9 +11,14 @@ import { freeFlat } from '../lib/residents'
 import { patchVisits } from '../lib/visiting'
 import { neighbourAt, patchRoom, roomsAround } from '../lib/rooms'
 import { neighboursIn } from '../lib/coordinates'
-import { lookOf, playerOf, userOf } from '../lib/users'
+import { lookOf, playersIn, userOf } from '../lib/users'
 import { RANKING_WRITE_QUEUE, wastedRanking } from './stats'
-import { getHousehold, patchHousehold, roomOf } from '../lib/household'
+import {
+  getHousehold,
+  patchHousehold,
+  playerTimesIn,
+  roomOf,
+} from '../lib/household'
 import type { Household } from '../lib/household'
 
 const RING_COOLDOWN_MS = 60_000
@@ -78,24 +83,19 @@ async function aboutIn(ctx: QueryCtx, mine: Id<'households'>) {
   const litNeighbours = (await roomsAround(ctx, mine)).filter(
     ({ householdId, lit }) => lit && householdId !== mine,
   )
-  const households = await Promise.all(
-    litNeighbours.map(({ householdId }) =>
-      getHousehold(ctx, householdId, 'players', 'residents', 'room'),
-    ),
-  )
   const people = await Promise.all(
-    households
-      .filter((household) => household !== null)
-      .flatMap((household) =>
-        household.residents.map(async (_id, resident) => {
-          const user = await playerOf(ctx, _id)
-          if (!user?.online) return []
-          const { state, awayUntil } = doingOnceBack(user, household)
-          return state === 'free'
-            ? [{ user, flat: household.room.flat!, resident, awayUntil }]
-            : []
-        }),
-      ),
+    litNeighbours.map(async ({ householdId, flat }) => {
+      const [residents, times] = await Promise.all([
+        playersIn(ctx, householdId),
+        playerTimesIn(ctx, householdId),
+      ])
+      return residents.flatMap((user, resident) => {
+        const { state, awayUntil } = doingOnceBack(user, times)
+        return user.online && state === 'free'
+          ? [{ user, flat: flat!, resident, awayUntil }]
+          : []
+      })
+    }),
   )
   return people.flat()
 }

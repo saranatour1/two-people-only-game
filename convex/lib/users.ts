@@ -8,7 +8,7 @@ import type { Look } from './look'
 import { seenFromAfar } from './coordinates'
 import type { Spotted } from './coordinates'
 import { select } from './select'
-import { onlineRow } from './online'
+import { isPresent } from './online'
 import { usersLivingIn } from './household'
 
 export type Shift = {
@@ -127,8 +127,7 @@ export const isOnline = async (
   ctx: QueryCtx,
   { _id: userId, householdId }: User,
 ): Promise<boolean> =>
-  householdId !== undefined &&
-  (await onlineRow(ctx, { userId, householdId })) !== null
+  householdId !== undefined && (await isPresent(ctx, { userId, householdId }))
 
 const asPlayer = async (ctx: QueryCtx, user: User): Promise<Player> => ({
   ...(await withShift(ctx, user)),
