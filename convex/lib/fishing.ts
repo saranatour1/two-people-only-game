@@ -14,12 +14,16 @@ export type Water = {
   ]
   far: number
   closed?: true
+  lake?: string
+  like?: string
   signAt?: number
   beat: {
     readonly comes: ReadonlyArray<readonly [x: number, z: number]>
     readonly goes: ReadonlyArray<readonly [x: number, z: number]>
   }
 }
+
+const PARK_LAKE = 'a lake in the Heide Park'
 
 export const WATERS = [
   {
@@ -134,6 +138,174 @@ export const WATERS = [
       ],
     },
   },
+  {
+    id: 'heide-squid',
+    name: 'Heide Park, by the squid',
+    lake: PARK_LAKE,
+    like: 'meadow',
+    turn: 1.36,
+    stands: [
+      { x: 2323.2, z: -4479.4 },
+      { x: 2323.8, z: -4481.8 },
+    ],
+    far: 14,
+    beat: {
+      comes: [
+        [2322, -4506.7],
+        [2319.2, -4498],
+        [2315.6, -4484.4],
+        [2321.4, -4481],
+      ],
+      goes: [
+        [2321.4, -4481],
+        [2315.6, -4484.4],
+        [2312.9, -4472.3],
+        [2310.4, -4460.4],
+      ],
+    },
+  },
+  {
+    id: 'heide-castle',
+    name: 'Heide Park, between the lakes',
+    lake: PARK_LAKE,
+    like: 'meadow',
+    turn: 0.77,
+    stands: [
+      { x: 2401.9, z: -4504.7 },
+      { x: 2403.7, z: -4506.3 },
+    ],
+    far: 15,
+    beat: {
+      comes: [
+        [2435.1, -4519.9],
+        [2430.3, -4520.2],
+        [2417.2, -4519.6],
+        [2410.6, -4516.1],
+        [2401.3, -4507],
+      ],
+      goes: [
+        [2401.3, -4507],
+        [2410.6, -4516.1],
+        [2406, -4511.6],
+        [2401.4, -4508.2],
+        [2397.2, -4505.2],
+        [2392.3, -4502.4],
+      ],
+    },
+  },
+  {
+    id: 'heide-koloss',
+    name: 'Heide Park, below the Koloss',
+    lake: PARK_LAKE,
+    like: 'meadow',
+    turn: -0.54,
+    stands: [
+      { x: 2464.3, z: -4490.8 },
+      { x: 2466.3, z: -4489.6 },
+    ],
+    far: 15,
+    beat: {
+      comes: [
+        [2484.8, -4486.4],
+        [2483.3, -4488.5],
+        [2478.1, -4493.2],
+        [2473.4, -4495.8],
+        [2469.6, -4495.8],
+        [2465.2, -4496.4],
+        [2466.4, -4492],
+      ],
+      goes: [
+        [2466.4, -4492],
+        [2465.2, -4496.4],
+        [2459.7, -4498],
+        [2455.1, -4501.4],
+        [2452, -4507.2],
+        [2450, -4510.8],
+      ],
+    },
+  },
+  {
+    id: 'heide-island',
+    name: 'Heide Park, by the island',
+    lake: PARK_LAKE,
+    like: 'mill',
+    turn: 0.46,
+    stands: [
+      { x: 2206.1, z: -4440.7 },
+      { x: 2208.3, z: -4441.7 },
+    ],
+    far: 14,
+    beat: {
+      comes: [
+        [2219.5, -4464.9],
+        [2213.6, -4455.6],
+        [2203.5, -4447.1],
+        [2206.3, -4443.1],
+      ],
+      goes: [
+        [2206.3, -4443.1],
+        [2203.5, -4447.1],
+        [2191.6, -4441.2],
+        [2179.3, -4440.8],
+      ],
+    },
+  },
+  {
+    id: 'heide-ship',
+    name: 'Heide Park, behind the ship',
+    lake: PARK_LAKE,
+    like: 'mill',
+    turn: 2.75,
+    stands: [
+      { x: 2173.2, z: -4393.9 },
+      { x: 2171, z: -4394.9 },
+    ],
+    far: 14,
+    beat: {
+      comes: [
+        [2154, -4372.9],
+        [2158, -4375.6],
+        [2161.2, -4380.4],
+        [2164.4, -4384.4],
+        [2171, -4385.1],
+        [2171.3, -4392.5],
+      ],
+      goes: [
+        [2171.3, -4392.5],
+        [2171, -4385.1],
+        [2179.6, -4384.4],
+        [2190.5, -4382.3],
+        [2194.4, -4381.6],
+      ],
+    },
+  },
+  {
+    id: 'heide-quiet',
+    name: 'Heide Park, at the quiet pond',
+    lake: PARK_LAKE,
+    like: 'mill',
+    turn: 1.22,
+    stands: [
+      { x: 2225.6, z: -4381.6 },
+      { x: 2226.4, z: -4383.8 },
+    ],
+    far: 10,
+    beat: {
+      comes: [
+        [2198.2, -4381.4],
+        [2207.7, -4385.7],
+        [2215.7, -4394.4],
+        [2224, -4383.4],
+      ],
+      goes: [
+        [2224, -4383.4],
+        [2215.7, -4394.4],
+        [2221.3, -4402.7],
+        [2225.5, -4411.2],
+        [2227.6, -4414],
+      ],
+    },
+  },
 ] as const satisfies ReadonlyArray<Water>
 export type WaterId = (typeof WATERS)[number]['id']
 export const waterIdValidator = v.union(
@@ -141,6 +313,8 @@ export const waterIdValidator = v.union(
 )
 export const findWater = (id: WaterId): Water =>
   WATERS.find((water) => water.id === id)!
+
+const LIKE = new Map(WATERS.map(({ id, like }: Water) => [id, like]))
 
 export const SHORTEST_CAST_M = 4
 export const castTo = ({ far }: Water, power: number) =>
@@ -1279,6 +1453,7 @@ const chanceOf = (
   }: Omit<Cast, 'by'>,
   now: { season: Season; sky: Sky },
 ) => {
+  const livesHere = home === water || home === LIKE.get(water)
   if (old)
     return ready && home === water
       ? often * (map ? HEINZ_BITES_MORE_WITH_A_MAP : 1)
@@ -1303,7 +1478,7 @@ const chanceOf = (
     (sky === now.sky ? BITES_MORE_UNDER_ITS_SKY : 1) *
     (deep ? 0.2 + 1.6 * power : 1.2 - 0.4 * power) *
     (home
-      ? home === water
+      ? livesHere
         ? BITES_MORE_AT_HOME * (map ? BITES_MORE_WITH_A_MAP : 1)
         : ELSEWHERE
       : 1)
@@ -1533,7 +1708,7 @@ type Task = {
 }
 const caughtOf = (book: Fishing['book'], suits: (kind: Kind) => boolean) =>
   FISH_IDS.filter((id) => book?.[id] && suits(kindOf(id)))
-const OPEN_WATERS = WATERS.filter((water: Water) => !water.closed)
+const OPEN_WATERS = WATERS.filter(({ closed, lake }: Water) => !closed && !lake)
 
 export const TASKS = {
   first: {

@@ -276,6 +276,27 @@ export const CoasterIcon = (props: IconProps) => (
     <path d="M3 19c4 0 4-14 8-14s3 9 6 9 2-3 4-3M7 13v6M11 5v14M15.5 13.5V19M20 11v8M3 20h18" />
   </Icon>
 )
+export const WheelIcon = (props: IconProps) => (
+  <Icon {...props}>
+    <path d="M12 11l-5 10h10zM12 3.5v15M4.5 11h15M6.7 5.7l10.6 10.6M17.3 5.7L6.7 16.3" />
+    <circle cx="12" cy="11" r="7.5" />
+  </Icon>
+)
+export const CarouselIcon = (props: IconProps) => (
+  <Icon {...props}>
+    <path d="M12 3l9 6H3zM12 9v12M6 9v7M18 9v7M4.5 21h15M5 13.5h2M17 13.5h2" />
+  </Icon>
+)
+export const TowerIcon = (props: IconProps) => (
+  <Icon {...props}>
+    <path d="M10 21V6M14 21V6M8.5 6h7L12 2.5zM10 10l4 4M14 10l-4 4M7.5 16.5h9v2.5h-9zM6 21h12" />
+  </Icon>
+)
+export const BoatIcon = (props: IconProps) => (
+  <Icon {...props}>
+    <path d="M4 14h16l-2.5 5h-11zM12 14V4M12 5l6 6.5h-6M3 21.5c1.5 0 1.5-1 3-1s1.5 1 3 1 1.5-1 3-1 1.5 1 3 1 1.5-1 3-1 1.5 1 3 1" />
+  </Icon>
+)
 export const DiceIcon = (props: IconProps) => (
   <Icon {...props}>
     <path d="M4.5 4.5h15v15h-15zM8.5 8.5h.1M15.5 15.5h.1M12 12h.1M15.5 8.5h.1M8.5 15.5h.1" />

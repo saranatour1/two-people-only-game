@@ -32,6 +32,10 @@ import {
 } from './build'
 import { rideTime } from './clock'
 import { BOARD, GATE, LAMPS, MIDDLE, STATION, seededDice } from './layout'
+import { Rides } from './rides-scene'
+import { Village } from './village-scene'
+import { seatedAt } from './rides'
+import { floodlit } from './glow'
 import { roar } from './sounds'
 import {
   CAR,
@@ -39,7 +43,6 @@ import {
   NOSE_TO_FIRST_ROW,
   ROW,
   frameAt,
-  seatedAt,
   trainAt,
 } from './track'
 import type { Frame, TrainId } from './track'
@@ -243,7 +246,16 @@ function Grounds() {
       tiles: solid('roof-tiles', 0.85),
       stone: solid('stone', 0.95),
       plain: underSnow(
-        new MeshStandardMaterial({ vertexColors: true, roughness: 0.6 }),
+        floodlit(
+          new MeshStandardMaterial({ vertexColors: true, roughness: 0.6 }),
+          0.12,
+        ),
+      ),
+      gloss: underSnow(
+        floodlit(
+          new MeshStandardMaterial({ vertexColors: true, roughness: 0.42 }),
+        ),
+        '0.4',
       ),
       steel: new MeshStandardMaterial({
         vertexColors: true,
@@ -318,6 +330,8 @@ function Grounds() {
       <primitive object={ride.beams} />
       <primitive object={ride.bulbs} />
       <primitive object={ties} />
+      <Rides materials={materials} />
+      <Village materials={materials} />
     </>
   )
 }
