@@ -17,6 +17,7 @@ import { useTouch } from '../../touch'
 import { useNow } from '../../use-now'
 import type { Additions, FeatureGame } from '../feature'
 import { hold } from '../moves/movement'
+import { loose } from '../../outdoors/obstacles'
 import { rideTime } from './clock'
 import { ARRIVAL, BLOCKS, MIDDLE, inPark } from './layout'
 import {
@@ -26,17 +27,17 @@ import {
   platformNear,
   seatedOn,
   viewOf,
-  waitingGroup,
+  heidebahnBodies,
+  openGroup,
 } from './rides'
 import type { Attraction, Seat } from './rides'
 
 const Park = lazy(() => import('./scene'))
 
 const TOLD_MS = 7_000
-const GATES_CLOSE_BEFORE_MS = 1_500
 const PARK_SHOWN_WITHIN_M = 60
 const REACH_M = 5
-const ON_PLATFORM_M = 1.2
+const LEFT_LINE_BEYOND_M = 7
 
 const ICONS: Record<string, typeof CoasterIcon> = {
   freifall: TowerIcon,
@@ -51,6 +52,16 @@ const ICONS: Record<string, typeof CoasterIcon> = {
 const seconds = (from: number, to: number) =>
   Math.max(1, Math.ceil((to - from) / 1000))
 
+const isStillInLine = ({
+  ride,
+  platform,
+}: {
+  ride: Attraction
+  platform: number
+}) =>
+  platformNear(ride, walker) === platform &&
+  awayFrom(ride, walker) < LEFT_LINE_BEYOND_M
+
 export function useHeidepark(game: FeatureGame | null): Additions | null {
   const now = useNow()
   const touch = useTouch()
@@ -64,6 +75,10 @@ export function useHeidepark(game: FeatureGame | null): Additions | null {
   const [until, setUntil] = useState<{ leaves: number; back: number } | null>(
     null,
   )
+  const [line, setLine] = useState<{
+    ride: Attraction
+    platform: number
+  } | null>(null)
   const riding = isAboard(useRide()?.move)
   const isFree = game?.doing.state === 'free'
 
@@ -118,23 +133,39 @@ export function useHeidepark(game: FeatureGame | null): Additions | null {
     return () => window.removeEventListener('keydown', press)
   }, [riding])
 
-  if (!game) return null
-  const { place, outfit, house, partner, petAt } = game
-  const isNear = place === 'town' && inPark(walker, PARK_SHOWN_WITHIN_M)
+  useEffect(() => {
+    if (line && (riding || !isFree || !isStillInLine(line))) setLine(null)
+    else if (line && openGroup(line.ride, rideTime(), walker) !== null)
+      getOn(line.ride)
+  }, [line, riding, isFree, now])
+
+  const isHere = game?.place === 'town' && inPark(walker, PARK_SHOWN_WITHIN_M)
+  useEffect(() => {
+    if (!isHere) return
+    const trains = () => heidebahnBodies(rideTime())
+    loose.add(trains)
+    return () => void loose.delete(trains)
+  }, [isHere])
 
   const getOn = (ride: Attraction) => {
-    if (petAt?.at === 'out' && petAt.userId === game.me._id)
+    if (!game) return
+    const { outfit, house, petAt } = game
+    if (petAt?.at === 'out' && petAt.userId === game.me._id) {
+      setLine(null)
       return setTold(`${house.petName} is too short for this ride.`)
-    const group = waitingGroup(ride, rideTime(), walker)
-    if (group === null) return setTold('Too late. Wait for the next one.')
+    }
+    const group = openGroup(ride, rideTime(), walker)
+    if (group === null) {
+      setTold(null)
+      return setLine({ ride, platform: platformNear(ride, walker) })
+    }
     const { leaves, back } = ride.at(group, rideTime())
-    if (leaves - rideTime() < GATES_CLOSE_BEFORE_MS)
-      return setTold('The bars are down already. Wait for the next one.')
     const seat: Seat = {
       group,
       row: (house.flat ?? 0) % ride.rows,
       side: outfit,
     }
+    setLine(null)
     standAt(ride.spotOf(seat))
     board({
       move: 'coaster',
@@ -145,15 +176,17 @@ export function useHeidepark(game: FeatureGame | null): Additions | null {
     setTold(null)
   }
 
+  if (!game) return null
+  const { outfit, partner } = game
   const waits = until !== null && now < until.leaves
-  const near = isNear
+  const near = isHere
     ? RIDES.reduce<{ ride: Attraction; away: number } | null>((best, ride) => {
         const away = awayFrom(ride, walker)
         return best && best.away <= away ? best : { ride, away }
       }, null)
     : null
   const spots: Array<Spot> = []
-  if (isNear && isFree && riding && mine && waits)
+  if (isHere && isFree && riding && mine && waits)
     spots.push({
       id: `${mine.ride.id}-off`,
       group: 'heidepark',
@@ -163,34 +196,32 @@ export function useHeidepark(game: FeatureGame | null): Additions | null {
       label: 'Get off',
       run: () => getOff(mine.ride, mine.seat, false),
     })
-  else if (isNear && isFree && !riding && near && near.away < REACH_M * 2) {
+  else if (isHere && isFree && !riding && near && near.away < REACH_M * 2) {
     const { ride } = near
-    const group = waitingGroup(ride, now, walker)
-    if (group !== null) {
-      const area = ride.platforms[platformNear(ride, walker)]
-      const goes = ride.goes ? ` ${ride.goes(group)}` : ''
-      const isWaitingForYou =
-        theirs?.ride === ride && theirs.seat.group === group && partner
-      spots.push({
-        id: ride.id,
-        group: 'heidepark',
-        x: Math.min(
-          area.x + area.w / 2,
-          Math.max(area.x - area.w / 2, walker.x),
-        ),
-        z: Math.min(
-          area.z + area.d / 2,
-          Math.max(area.z - area.d / 2, walker.z),
-        ),
-        y: 1.5,
-        away: (at) => awayFrom(ride, at),
-        reach: REACH_M,
-        label: isWaitingForYou
-          ? `Sit beside ${partner.name}`
+    const group = openGroup(ride, rideTime(), walker)
+    const platform = platformNear(ride, walker)
+    const area = ride.platforms[platform]
+    const goes = ride.goes ? ` ${ride.goes(platform)}` : ''
+    const isWaitingForYou =
+      group !== null &&
+      theirs?.ride === ride &&
+      theirs.seat.group === group &&
+      partner
+    spots.push({
+      id: ride.id,
+      group: 'heidepark',
+      x: Math.min(area.x + area.w / 2, Math.max(area.x - area.w / 2, walker.x)),
+      z: Math.min(area.z + area.d / 2, Math.max(area.z - area.d / 2, walker.z)),
+      y: 1.5,
+      away: (at) => awayFrom(ride, at),
+      reach: REACH_M,
+      label: isWaitingForYou
+        ? `Sit beside ${partner.name}`
+        : line?.ride === ride
+          ? 'Leave the line'
           : `Ride the ${ride.name}${goes}`,
-        run: () => getOn(ride),
-      })
-    }
+      run: () => (line?.ride === ride ? setLine(null) : getOn(ride)),
+    })
   }
 
   let notice = told
@@ -198,9 +229,11 @@ export function useHeidepark(game: FeatureGame | null): Additions | null {
     notice = `Leaves in ${seconds(now, until.leaves)} s.${
       partner?.spot && !together ? ` ${partner.name} can still get in.` : ''
     }${touch ? '' : ' Space puts your hands up.'}`
-  else if (!told && !riding && near && near.away < ON_PLATFORM_M) {
+  else if (!told && !riding && line)
+    notice = `You're in line for the ${line.ride.name}. It's here in ${seconds(now, nextIn(line.ride, now))} s, and you get on by yourself.`
+  else if (!told && !riding && near && near.away < REACH_M) {
     const { ride } = near
-    const group = waitingGroup(ride, now, walker)
+    const group = openGroup(ride, rideTime(), walker)
     notice =
       group === null
         ? `${ride.name}: the next one is here in ${seconds(now, nextIn(ride, now))} s.`
@@ -211,7 +244,7 @@ export function useHeidepark(game: FeatureGame | null): Additions | null {
     spots,
     alone: riding,
     blocks: { town: BLOCKS },
-    scenes: isNear
+    scenes: isHere
       ? {
           town: (
             <Suspense>
@@ -226,12 +259,12 @@ export function useHeidepark(game: FeatureGame | null): Additions | null {
         name: 'Heide Park',
         Icon: TicketIcon,
         ...MIDDLE,
-        ...(isNear && { x: ARRIVAL.x, z: ARRIVAL.z }),
+        ...(isHere && { x: ARRIVAL.x, z: ARRIVAL.z }),
         y: 14,
         stays: true,
         run: () => game.go('town', beside(ARRIVAL, outfit)),
       },
-      ...(isNear
+      ...(isHere
         ? RIDES.map((ride) => ({
             id: ride.id,
             name: ride.name,

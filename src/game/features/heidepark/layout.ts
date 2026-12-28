@@ -1,4 +1,6 @@
 import type { Block } from '../../world/levels'
+import { WATERS } from '../../../../convex/lib/fishing.ts'
+import type { Water } from '../../../../convex/lib/fishing.ts'
 import { nachtflugTrack } from './coasters.ts'
 
 type At = { x: number; z: number }
@@ -330,53 +332,58 @@ export const PATHS: ReadonlyArray<{ half: number; line: Array<Point> }> = (
       1.8,
       [
         [555, 72],
-        [557, 58],
-        [556, 40],
-        [566, 33],
-        [584, 33],
+        [564, 60],
+        [571, 46],
+        [571, 37],
       ],
     ],
     [
       1.8,
       [
-        [402, 124],
-        [424, 104],
-        [455, 82],
-        [488, 104],
-        [497, 116],
+        [407, 147],
+        [430, 137],
+        [456, 133],
+        [474, 137],
+        [484, 142],
       ],
     ],
     [
       1.8,
       [
         [836, 404],
-        [860, 420],
-        [874, 416],
-        [872, 384],
+        [856, 416],
+        [874, 422],
+        [886, 426],
       ],
     ],
     [
       1.8,
       [
         [78, 516],
-        [66, 528],
+        [72, 530],
+        [62, 535],
         [52, 536],
       ],
     ],
     [
       1.6,
       [
-        [178, 446],
-        [172, 460],
-        [158, 470],
-        [150, 478],
+        [157, 444],
+        [157, 460],
       ],
     ],
     [
       1.6,
       [
-        [600, 374],
-        [601, 390],
+        [610, 374],
+        [610, 392],
+      ],
+    ],
+    [
+      1.6,
+      [
+        [636, 380],
+        [636, 355],
       ],
     ],
   ] satisfies Array<[number, Array<Point>]>
@@ -462,11 +469,30 @@ export const offPath = (at: At) =>
     ...SQUARES.map(({ x, z, r }) => Math.hypot(at.x - x, at.z - z) - r),
   )
 
+const spanOf = (line: Line) => {
+  const [xs, zs] = [line.map(([x]) => x), line.map(([, z]) => z)]
+  return {
+    minX: Math.min(...xs),
+    maxX: Math.max(...xs),
+    minZ: Math.min(...zs),
+    maxZ: Math.max(...zs),
+  }
+}
+const inSpan = (
+  { minX, maxX, minZ, maxZ }: ReturnType<typeof spanOf>,
+  { x, z }: At,
+  room: number,
+) => x > minX - room && x < maxX + room && z > minZ - room && z < maxZ + room
+const SHORES = LAKES.map((shore) => ({ shore, span: spanOf(shore) }))
+const RAPIDS_SPAN = spanOf(RAPIDS.line)
 export const isWet = (at: At, room = 0) =>
-  LAKES.some(
-    (shore) =>
-      isInside(shore, at) || (room > 0 && distanceTo(shore, at, true) < room),
-  ) || distanceTo(RAPIDS.line, at, true) < RAPIDS.half + room
+  SHORES.some(
+    ({ shore, span }) =>
+      inSpan(span, at, room) &&
+      (isInside(shore, at) || (room > 0 && distanceTo(shore, at, true) < room)),
+  ) ||
+  (inSpan(RAPIDS_SPAN, at, RAPIDS.half + room) &&
+    distanceTo(RAPIDS.line, at, true) < RAPIDS.half + room)
 
 export const GATE = { x: MIDDLE.x - 204, z: onMap([-10, 487])[1], half: 5.4 }
 export const ARRIVAL = { x: GATE.x - 15, z: GATE.z, turn: Math.PI / 2 }
@@ -511,7 +537,6 @@ export const TRACKS = {
   minZ: COASTER.z - 170,
   maxZ: COASTER.z + 122,
 }
-const POST = 0.3
 export const STATION_POSTS: ReadonlyArray<At> = [-2, 6, 14, 22, 30].map(
   (z) => ({ x: COASTER.x - 6.6, z: COASTER.z + z }),
 )
@@ -531,19 +556,17 @@ export const PLATFORMS = {
 } as const
 export const CENTRES = {
   freifall: here(-20, -86),
-  riesenrad: here(41.6, 35.5),
+  riesenrad: here(41.6, 36.5),
   kettenflieger: here(152, 50),
   windjammer: here(-139.5, 64),
   karussell: here(-188, 85),
 } as const
-export const ZONES: ReadonlyArray<Block> = [area(-34, 172, -186.2, -121.9)]
-const FOOTPRINTS: ReadonlyArray<Block> = [
-  area(40, 74, 0, 5.8),
-  { ...CENTRES.freifall, w: 10, d: 10 },
-  { ...CENTRES.riesenrad, w: 10.8, d: 5.2 },
-  { ...CENTRES.kettenflieger, w: 15.6, d: 15.6 },
-  { ...CENTRES.windjammer, w: 10.6, d: 13 },
-  { ...CENTRES.karussell, w: 12.2, d: 12.2 },
+export const NACHTFLUG_WOODS = area(-34, 172, -186.2, -121.6)
+export const NACHTFLUG_YARD = area(39.5, 172, -121.8, -116.2)
+const RIDES_KEEP_CLEAR: ReadonlyArray<Block> = [
+  NACHTFLUG_WOODS,
+  NACHTFLUG_YARD,
+  area(30, 74, 0, 6.4),
 ]
 
 type Placed = At & { turn: number }
@@ -558,24 +581,23 @@ export const STALLS: ReadonlyArray<Placed & { sells: number }> = (
   [
     [-198, 69.6, 'north', 0],
     [-197.4, 57.4, 'south', 1],
-    [-154, -7, 'south', 2],
+    [-154, -4.6, 'north', 2],
     [-104.5, -80, 'west', 3],
     [-41, -7, 'east', 4],
     [-14, 7.4, 'north', 0],
-    [-30, 9.8, 'north', 5],
-    [66, 28, 'north', 2],
-    [100, 9, 'south', 3],
-    [59, -72, 'south', 1],
+    [-20.5, 11.4, 'north', 5],
+    [63, 30.4, 'north', 2],
+    [104, 23.6, 'north', 3],
+    [48.4, -52.6, 'north', 1],
     [-30, 113, 'north', 4],
-    [135, 21, 'north', 5],
+    [159, 26.6, 'north', 5],
     [97, 71, 'north', 0],
   ] satisfies Array<[number, number, keyof typeof FACES, number]>
 ).map(([x, z, way, sells]) => ({ ...here(x, z), turn: FACES[way], sells }))
-export const FOUNTAINS = [SQUARES[1], SQUARES[2]].map(({ x, z }, i) => ({
-  x,
-  z,
-  r: i ? 3.1 : 2.4,
-}))
+export const FOUNTAINS = [
+  { ...here(-185.4, 68.6), r: 2 },
+  { ...here(-32.6, -9.4), r: 2.4 },
+]
 export const HEAD = here(190, 5)
 export const WRECK = { x: 26, z: -14 }
 export const HEAD_LIFT_M = 5
@@ -586,14 +608,14 @@ export const LAMPS: ReadonlyArray<At> = (
     [-44, 518],
     [30, 502],
     [62, 455],
-    [160, 458],
+    [143, 456],
     [228, 384],
     [290, 342],
     [356, 332],
     [406, 294],
     [462, 336],
     [540, 338],
-    [612, 390],
+    [586, 386],
     [680, 398],
     [750, 388],
     [815, 348],
@@ -616,49 +638,62 @@ export const LAMPS: ReadonlyArray<At> = (
   return { x, z }
 })
 
-const wall = (from: number, to: number): Block => ({
-  x: GATE.x,
-  z: (from + to) / 2,
-  w: 0.3,
-  d: to - from,
-})
 const HOUSES_END = GATE.half + 8
 export const FENCES = [
   [PARK.minZ, GATE.z - HOUSES_END],
   [GATE.z + HOUSES_END, PARK.maxZ],
 ] as const
-const SOLIDS: ReadonlyArray<Block> = [
-  ...[...GATEHOUSES, ...HUTS].map(({ x, z, w, d }) => ({
-    x,
-    z,
-    w,
-    d,
-    tall: true as const,
-  })),
-  ...FENCES.map(([from, to]) => wall(from, to)),
+const upright = ({ turn }: { turn: number }) => Math.abs(Math.sin(turn)) > 0.5
+export const BLOCKS: ReadonlyArray<Block> = [
+  ...[...GATEHOUSES, ...HUTS].map(({ x, z, w, d }) => ({ x, z, w, d })),
   ...BOOTHS,
-  { x: BOARD.x, z: BOARD.z, w: 1.8, d: 1.5 },
+  ...STALLS.map((stall) => ({
+    x: stall.x,
+    z: stall.z,
+    w: upright(stall) ? STALL.d : STALL.w,
+    d: upright(stall) ? STALL.w : STALL.d,
+  })),
+].map((block) => ({ ...block, tall: true as const }))
+const KEPT_CLEAR: ReadonlyArray<Block> = [
+  ...BLOCKS,
+  ...RIDES_KEEP_CLEAR,
+  ...Object.values(PLATFORMS),
+  { x: BOARD.x, z: BOARD.z, w: 2.4, d: 2.4 },
   {
     x: (TRACKS.minX + TRACKS.maxX) / 2,
     z: (TRACKS.minZ + TRACKS.maxZ) / 2,
     w: TRACKS.maxX - TRACKS.minX,
     d: TRACKS.maxZ - TRACKS.minZ,
   },
-  ...STATION_POSTS.map((at) => ({ ...at, w: POST, d: POST })),
-  ...LAMPS.map((at) => ({ ...at, w: 0.24, d: 0.24 })),
-  ...FOOTPRINTS,
-  ...STALLS.map(({ x, z, turn }) => ({
-    x,
-    z,
-    w: Math.abs(Math.sin(turn)) > 0.5 ? STALL.d : STALL.w,
-    d: Math.abs(Math.sin(turn)) > 0.5 ? STALL.w : STALL.d,
-  })),
-  ...FOUNTAINS.map(({ x, z, r }) => ({ x, z, w: r * 1.8, d: r * 1.8 })),
+  STATION,
+  ...LAMPS.map((at) => ({ ...at, w: 0.3, d: 0.3 })),
+  ...FOUNTAINS.map(({ x, z, r }) => ({ x, z, w: r * 2, d: r * 2 })),
 ]
+const isNearBlock = ({ x, z }: At, room: number) =>
+  KEPT_CLEAR.some(
+    (block) =>
+      Math.abs(x - block.x) < block.w / 2 + room &&
+      Math.abs(z - block.z) < block.d / 2 + room,
+  )
+const FISHING_AT: ReadonlyArray<At> = WATERS.flatMap((water: Water) =>
+  water.lake ? water.stands : [],
+)
+const isNearFishing = (at: At, room: number) =>
+  FISHING_AT.some(({ x, z }) => Math.hypot(at.x - x, at.z - z) < room)
 
 export type Furniture = Placed & { kind: 'bench' | 'bin' | 'bed' }
-const FURNISHED_EVERY_M = 11
-const KINDS = ['bench', 'bed', 'bin', 'bed'] as const
+const FURNISHED_EVERY_M = 17
+const BESIDE_PATH_M = 1.5
+const KINDS = ['bench', 'bed', 'bin'] as const
+const FENCED: ReadonlyArray<At & { r: number }> = [
+  { ...CENTRES.freifall, r: 9 },
+  { ...CENTRES.riesenrad, r: 16 },
+  { ...CENTRES.kettenflieger, r: 13 },
+  { ...CENTRES.windjammer, r: 12 },
+  { ...CENTRES.karussell, r: 11 },
+]
+const isNearSquare = (at: At, room: number) =>
+  SQUARES.some(({ x, z, r }) => Math.hypot(at.x - x, at.z - z) < r + room)
 function furnish(): Array<Furniture> {
   const placed: Array<Furniture> = []
   PATHS.forEach(({ half, line }, path) => {
@@ -671,21 +706,17 @@ function furnish(): Array<Furniture> {
       if (gone < FURNISHED_EVERY_M || long < 0.01) return
       const [dx, dz] = [(ax - bx) / long, (az - bz) / long]
       const side = (placed.length + path) % 2 ? 1 : -1
-      const out = half + 0.95
+      const out = half + BESIDE_PATH_M
       const at = { x: ax - dz * side * out, z: az + dx * side * out }
       if (
         !inPark(at, -3) ||
-        offPath(at) < 0.6 ||
+        offPath(at) < BESIDE_PATH_M - 0.3 ||
         isWet(at, 1.2) ||
         distanceTo(RAILWAY, at, true) < 2.6 ||
-        Object.values(CENTRES).some(
-          (one) => Math.hypot(one.x - at.x, one.z - at.z) < 9.5,
-        ) ||
-        [...SOLIDS, ...ZONES, ...Object.values(PLATFORMS)].some(
-          ({ x, z, w, d }) =>
-            Math.abs(at.x - x) < w / 2 + 1.5 &&
-            Math.abs(at.z - z) < d / 2 + 1.5,
-        )
+        FENCED.some(({ x, z, r }) => Math.hypot(x - at.x, z - at.z) < r) ||
+        isNearSquare(at, 2.5) ||
+        isNearFishing(at, 6) ||
+        isNearBlock(at, 3.5)
       )
         return
       gone = 0
@@ -699,29 +730,24 @@ function furnish(): Array<Furniture> {
   return placed
 }
 export const FURNITURE = furnish()
-export const BLOCKS: ReadonlyArray<Block> = [
-  ...SOLIDS,
-  ...ZONES,
-  ...FURNITURE.filter(({ kind }) => kind !== 'bed').map(({ x, z, kind }) => ({
-    x,
-    z,
-    w: kind === 'bench' ? 1.1 : 0.5,
-    d: kind === 'bench' ? 1.1 : 0.5,
-  })),
-]
-
 export function seededDice(x: number, z: number, salt = 0) {
   const value = Math.sin(x * 12.9898 + z * 78.233 + salt * 37.719) * 43758.5453
   return value - Math.floor(value)
 }
 
-const TREE_CLEARANCE_M = { path: 1.8, water: 1.6, railway: 2.6, block: 2.4 }
+const TREE_CLEARANCE_M = {
+  path: 4,
+  water: 3,
+  railway: 3.6,
+  block: 4,
+  fishing: 9,
+}
 const CLEARINGS: ReadonlyArray<At & { r: number }> = [
   { ...CENTRES.freifall, r: 11 },
-  { ...CENTRES.riesenrad, r: 15 },
-  { ...CENTRES.kettenflieger, r: 15 },
+  { ...CENTRES.riesenrad, r: 20 },
+  { ...CENTRES.kettenflieger, r: 16 },
   { ...CENTRES.windjammer, r: 13 },
-  { ...CENTRES.karussell, r: 12 },
+  { ...CENTRES.karussell, r: 13 },
 ]
 const TREE_TOP_M = 13
 const UNDER_TRACK_M = 6
@@ -738,15 +764,19 @@ const isCleared = (at: At) =>
       ({ x, z }) =>
         Math.hypot(at.x - MIDDLE.x - x, at.z - MIDDLE.z - z) < UNDER_TRACK_M,
     ))
+const KEPT_IN_THE_WOODS = KEPT_CLEAR.filter(
+  (one) => one !== NACHTFLUG_WOODS && one !== NACHTFLUG_YARD,
+)
 const isTaken = (at: At) =>
   isCleared(at) ||
-  FURNITURE.some(({ x, z }) => Math.hypot(at.x - x, at.z - z) < 1.6) ||
+  FURNITURE.some(({ x, z }) => Math.hypot(at.x - x, at.z - z) < 2.6) ||
+  isNearFishing(at, TREE_CLEARANCE_M.fishing) ||
   isWet(at, TREE_CLEARANCE_M.water) ||
   offPath(at) < TREE_CLEARANCE_M.path ||
   distanceTo(RAILWAY, at, true) < TREE_CLEARANCE_M.railway ||
   (Math.abs(at.z - GATE.z) < 24 && at.x < GATE.x + 22) ||
   (Math.abs(at.z - STATION.z) < 26 && Math.abs(at.x - STATION.x) < 14) ||
-  SOLIDS.some(
+  KEPT_IN_THE_WOODS.some(
     ({ x, z, w, d }) =>
       Math.abs(at.x - x) < w / 2 + TREE_CLEARANCE_M.block &&
       Math.abs(at.z - z) < d / 2 + TREE_CLEARANCE_M.block,
@@ -772,7 +802,7 @@ export function parkTrees(): Array<number> {
         z: z + seededDice(x, z, 2) * TREE_GRID_M * 0.8,
       }
       const inside = inPark(at, -14)
-      if (seededDice(x, z, 3) > (inside ? 0.42 : 0.88) || isTaken(at)) continue
+      if (seededDice(x, z, 3) > (inside ? 0.4 : 0.88) || isTaken(at)) continue
       const isPine = seededDice(x, z, 4) < (inside ? 0.12 : 0.6)
       const size = 7 + seededDice(x, z, 5) * (inside ? 4 : 6)
       trees.push(

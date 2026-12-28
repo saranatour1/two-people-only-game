@@ -410,6 +410,7 @@ function Walk({
   const planted = useRef<readonly [number, number] | null>(null)
   const lastNear = useRef<string | null>(null)
   const last = useRef({ x: walker.x, z: walker.z })
+  const wasSeeing = useRef(false)
   const used = useRef(0)
   const lit = useRef(new Vector3(Infinity))
 
@@ -513,6 +514,12 @@ function Walk({
     }
 
     const head = new Vector3(walker.x, follows?.height ?? 1.55, walker.z)
+    const hasView = riding !== null && rideView(0, 0) !== null
+    if (hasView !== wasSeeing.current) {
+      wasSeeing.current = hasView
+      now.yaw = walker.turn
+      now.tilt = 0.08
+    }
     const seen = riding
       ? rideView(shortestTurn(walker.turn, now.yaw), now.tilt)
       : null
