@@ -246,3 +246,22 @@ function Back({ name, style }: { name: Texture; style: StandStyle }) {
     </group>
   )
 }
+
+export function FarStand({ style }: { style: StandStyle }) {
+  const shapes = [
+    { at: [0, TALL / 2, -D / 2], size: [W, TALL, D], color: style.paint },
+    { at: [0, 1.8, 0.01], size: [W - 0.32, 1.4, 0.02], color: '#8f8a80' },
+    { at: [0, 2.44, 0.42], size: [W, 0.16, 0.82], color: style.stripe },
+    {
+      at: [0, TALL + 0.04, -D / 2],
+      size: [W + 0.16, 0.1, D],
+      color: style.dark,
+    },
+  ] as const
+  return shapes.map(({ at, size, color }) => (
+    <mesh key={color} position={at} castShadow receiveShadow>
+      <boxGeometry args={[...size]} />
+      <meshStandardMaterial color={color} roughness={0.6} />
+    </mesh>
+  ))
+}

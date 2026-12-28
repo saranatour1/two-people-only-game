@@ -3,7 +3,12 @@ import { useRef, useState } from 'react'
 import type { ThingId } from '../../../../convex/lib/errands'
 import { walker } from '../../world/walker'
 import { Baked } from '../../world/baked'
-import { ClosedStand, STAND_COUNTER_M, Stand } from '../../world/stand'
+import {
+  ClosedStand,
+  FarStand,
+  STAND_COUNTER_M,
+  Stand,
+} from '../../world/stand'
 import type { StandStyle } from '../../world/stand'
 import { worldNow } from '../people/folk'
 import { Thing } from '../people/things'
@@ -83,8 +88,8 @@ const SHOPS: ReadonlyArray<Shop> = [
   },
 ]
 
-const SHOWS_GOODS_WITHIN_M = 45
-const HIDES_GOODS_BEYOND_M = 55
+const DETAILED_WITHIN_M = 45
+const SIMPLE_BEYOND_M = 55
 const GOODS_APART_M = 0.62
 
 function ParkStand({ index }: { index: number }) {
@@ -102,16 +107,23 @@ function ParkStand({ index }: { index: number }) {
     const staff = staffOf(index)
     const opens = staff !== undefined && worldNow(staff) === 'park'
     const away = Math.hypot(walker.x - x, walker.z - z)
-    const nears = away < (isNear ? HIDES_GOODS_BEYOND_M : SHOWS_GOODS_WITHIN_M)
+    const nears = away < (isNear ? SIMPLE_BEYOND_M : DETAILED_WITHIN_M)
     if (opens !== isOpen || nears !== isNear)
       setState({ isOpen: opens, isNear: nears })
   })
   return (
     <group position={[x, 0, z]} rotation={[0, turn, 0]}>
-      <Baked>
-        <Stand name={name} style={style} menu={menu} isFreestanding />
-      </Baked>
-      {!isOpen && <ClosedStand />}
+      <group visible={isNear}>
+        <Baked>
+          <Stand name={name} style={style} menu={menu} isFreestanding />
+        </Baked>
+        {!isOpen && <ClosedStand />}
+      </group>
+      {!isNear && (
+        <Baked>
+          <FarStand style={style} />
+        </Baked>
+      )}
       {isOpen && isNear && (
         <Baked>
           {sells.map((thing, place) => (

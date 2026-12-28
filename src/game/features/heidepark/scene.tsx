@@ -82,10 +82,14 @@ export default function Park() {
         <Train id={1} paint="#2b5d6b" />
       </group>
       <Scatter name="street-lamp" spots={POSTS} />
-      <Scatter name="bench" spots={BENCH_SPOTS} />
-      <Planters spots={PLANTER_SPOTS} />
-      <Bins spots={BIN_SPOTS} />
-      <CafeTables spots={TERRACE_SPOTS} />
+      <Scatter
+        name="bench"
+        spots={BENCH_SPOTS}
+        within={SMALL_THINGS_WITHIN_M}
+      />
+      <Planters spots={PLANTER_SPOTS} within={SMALL_THINGS_WITHIN_M} />
+      <Bins spots={BIN_SPOTS} within={SMALL_THINGS_WITHIN_M} />
+      <CafeTables spots={TERRACE_SPOTS} within={SMALL_THINGS_WITHIN_M} />
       <Heather patches={HEATHER} />
       <Stands />
     </>
@@ -98,6 +102,7 @@ const POSTS = LAMPS.map(
 
 const placed = ({ x, z, turn = 0 }: { x: number; z: number; turn?: number }) =>
   [x, z, turn] satisfies Put
+const SMALL_THINGS_WITHIN_M = 75
 const BENCH_SPOTS = BENCHES.map(placed)
 const PLANTER_SPOTS = PLANTERS.map(placed)
 const BIN_SPOTS = BINS.map(placed)

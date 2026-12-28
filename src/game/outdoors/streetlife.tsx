@@ -1,6 +1,6 @@
 import { asset } from '~/assets'
 import { useFrame, useLoader } from '@react-three/fiber'
-import { useCallback, useMemo } from 'react'
+import { useMemo, useRef } from 'react'
 import {
   BufferGeometry,
   Color,
@@ -9,6 +9,7 @@ import {
   Float32BufferAttribute,
   InstancedMesh,
   Matrix4,
+  Mesh,
   MeshStandardMaterial,
   Quaternion,
   RepeatWrapping,
@@ -16,7 +17,7 @@ import {
   Vector2,
   Vector3,
 } from 'three'
-import type { Material, Mesh, Texture } from 'three'
+import type { Material, Texture } from 'three'
 import { PictureLoader } from '../world/pictures'
 import { useModel } from '../world/real'
 import { Builder, shade, tint } from './builder'
@@ -56,25 +57,67 @@ function many(
   return mesh
 }
 
+const CHECKS_EVERY_S = 0.4
+type Few = { mesh: InstancedMesh; own?: Matrix4 }
+function useOnlyNear(
+  list: ReadonlyArray<Few>,
+  spots: ReadonlyArray<Put>,
+  within: number,
+) {
+  const wait = useRef(0)
+  const shown = useRef('')
+  useFrame(({ camera }, delta) => {
+    wait.current -= delta
+    if (wait.current > 0 || within === Infinity) return
+    wait.current = CHECKS_EVERY_S
+    const { x, z } = camera.position
+    const near = spots.filter((spot) => {
+      return Math.hypot(spot[0] - x, spot[1] - z) < within
+    })
+    const names = near.join(';')
+    if (names === shown.current && list.every(isSet)) return
+    shown.current = names
+    for (const { mesh, own = AS_IT_IS } of list) {
+      near.forEach((spot, index) =>
+        mesh.setMatrixAt(index, matrixOf(spot).multiply(own)),
+      )
+      mesh.count = near.length
+      mesh.visible = near.length > 0
+      mesh.instanceMatrix.needsUpdate = true
+      if (mesh.visible) mesh.computeBoundingSphere()
+      set.add(mesh)
+    }
+  })
+}
+const AS_IT_IS = new Matrix4()
+const set = new WeakSet<InstancedMesh>()
+const isSet = ({ mesh }: Few) => set.has(mesh)
+
 export function Scatter({
   name,
   spots,
+  within = Infinity,
 }: {
   name: string
   spots: ReadonlyArray<Put>
+  within?: number
 }) {
   const { scene } = useModel(name)
-  const meshes = useMemo(() => {
+  const list = useMemo(() => {
     scene.updateMatrixWorld(true)
-    const found: Array<InstancedMesh> = []
+    const found: Array<Few> = []
     scene.traverse((part) => {
-      const mesh = part as Mesh
-      if (mesh.isMesh)
-        found.push(many(mesh.geometry, mesh.material, spots, mesh.matrixWorld))
+      const { isMesh, geometry, material, matrixWorld } = part as Mesh
+      if (isMesh)
+        found.push({
+          mesh: many(geometry, material, spots, matrixWorld),
+          own: matrixWorld,
+        })
     })
     return found
   }, [scene, spots])
-  return meshes.map((mesh) => <primitive key={mesh.uuid} object={mesh} />)
+  useOnlyNear(list, spots, within)
+  return list.map(({ mesh }) => <primitive key={mesh.uuid} object={mesh} />)
 }
 
 function LampGlass() {
@@ -465,7 +508,7 @@ function greenery(planters: ReadonlyArray<Put>) {
 }
 
 type Patch = { x: number; z: number; r: number; hollow?: number }
-const SPRIGS_PER_M2 = 85
+const SPRIGS_PER_M2 = 65
 const HEATHER = {
   stem: tint('#4a5a2c'),
   blooms: ['#b9609f', '#a35592', '#cf8fb8', '#94508a', '#7f8f45'].map((hex) =>
@@ -515,87 +558,127 @@ function heather(patches: ReadonlyArray<Patch>) {
   return geometry
 }
 
-function useLeaves(make: () => BufferGeometry) {
-  const twigs = useLoader(PictureLoader, asset('/soltau/twigs.webp'))
-  return useMemo(
-    () =>
-      many(
-        make(),
-        new MeshStandardMaterial({
-          vertexColors: true,
-          color: new Color(2, 2, 2),
-          map: twigs,
-          alphaTest: 0.4,
-          side: DoubleSide,
-          roughness: 1,
-        }),
-        [[0, 0, 0]],
-      ),
-    [make, twigs],
-  )
-}
-
+const HEATHER_CELL_M = 60
+const HEATHER_WITHIN_M = 95
 export function Heather({ patches }: { patches: ReadonlyArray<Patch> }) {
-  const plants = useMemo(
-    () =>
-      many(
-        heather(patches),
-        new MeshStandardMaterial({
-          vertexColors: true,
-          side: DoubleSide,
-          roughness: 1,
-        }),
-        [[0, 0, 0]],
-      ),
-    [patches],
-  )
-  plants.castShadow = false
-  return <primitive object={plants} />
+  const cells = useMemo(() => {
+    const byCell = new Map<string, Array<Patch>>()
+    for (const patch of patches) {
+      const cell = [patch.x, patch.z].map((at) =>
+        Math.floor(at / HEATHER_CELL_M),
+      )
+      const list = byCell.get(cell.join()) ?? []
+      byCell.set(cell.join(), [...list, patch])
+    }
+    const material = underSnow(
+      new MeshStandardMaterial({
+        vertexColors: true,
+        side: DoubleSide,
+        roughness: 1,
+      }),
+    )
+    return [...byCell.values()].map((list) => {
+      const mesh = new Mesh(heather(list), material)
+      mesh.receiveShadow = true
+      mesh.geometry.computeBoundingSphere()
+      return mesh
+    })
+  }, [patches])
+  useFrame(({ camera }) => {
+    for (const mesh of cells) {
+      const { center, radius } = mesh.geometry.boundingSphere!
+      const away = middle.copy(center).distanceTo(camera.position) - radius
+      mesh.visible = away < HEATHER_WITHIN_M
+    }
+  })
+  return cells.map((mesh) => <primitive key={mesh.uuid} object={mesh} />)
 }
 
-export function CafeTables({ spots }: { spots: ReadonlyArray<Put> }) {
+export function CafeTables({
+  spots,
+  within,
+}: {
+  spots: ReadonlyArray<Put>
+  within?: number
+}) {
   const cloth = useMemo(
     () =>
       many(
         parasols(spots).geometry(),
         new MeshStandardMaterial({ vertexColors: true, roughness: 0.62 }),
-        [[0, 0, 0]],
+        [HERE],
       ),
     [spots],
   )
   return (
     <>
       <primitive object={cloth} />
-      <Scatter name="cafe-set" spots={spots} />
+      <Scatter name="cafe-set" spots={spots} within={within} />
     </>
   )
 }
 
-export function Planters({ spots }: { spots: ReadonlyArray<Put> }) {
-  const plants = useLeaves(useCallback(() => greenery(spots), [spots]))
+const HERE: Put = [0, 0, 0]
+export function Planters({
+  spots,
+  within = Infinity,
+}: {
+  spots: ReadonlyArray<Put>
+  within?: number
+}) {
+  const twigs = useLoader(PictureLoader, asset('/soltau/twigs.webp'))
+  const isAlike = within !== Infinity
+  const list = useMemo(() => {
+    const leaves = new MeshStandardMaterial({
+      vertexColors: true,
+      color: new Color(2, 2, 2),
+      map: twigs,
+      alphaTest: 0.4,
+      side: DoubleSide,
+      roughness: 1,
+    })
+    return [
+      {
+        mesh: isAlike
+          ? many(greenery([HERE]), leaves, spots)
+          : many(greenery(spots), leaves, [HERE]),
+      },
+    ]
+  }, [spots, twigs, isAlike])
+  useOnlyNear(list, spots, within)
   return (
     <>
-      <primitive object={plants} />
-      <Scatter name="planter" spots={spots} />
+      <primitive object={list[0].mesh} />
+      <Scatter name="planter" spots={spots} within={within} />
     </>
   )
 }
 
-export function Bins({ spots }: { spots: ReadonlyArray<Put> }) {
-  const bins = useMemo(
-    () =>
-      many(
-        new CylinderGeometry(0.2, 0.17, 0.85, 14).translate(0, 0.43, 0),
-        new MeshStandardMaterial({
-          color: '#3d4a45',
-          roughness: 0.5,
-          metalness: 0.4,
-        }),
-        spots,
-      ),
+export function Bins({
+  spots,
+  within = Infinity,
+}: {
+  spots: ReadonlyArray<Put>
+  within?: number
+}) {
+  const list = useMemo(
+    () => [
+      {
+        mesh: many(
+          new CylinderGeometry(0.2, 0.17, 0.85, 14).translate(0, 0.43, 0),
+          new MeshStandardMaterial({
+            color: '#3d4a45',
+            roughness: 0.5,
+            metalness: 0.4,
+          }),
+          spots,
+        ),
+      },
+    ],
     [spots],
   )
-  return <primitive object={bins} />
+  useOnlyNear(list, spots, within)
+  return <primitive object={list[0].mesh} />
 }
 
 export function Streetlife({ town }: { town: Town }) {
