@@ -64,7 +64,7 @@ export type Energy = Infer<typeof energyValidator>
 
 export const MAX_ENERGY = 100
 export const AWAKE_MS = 16 * GAME_HOUR
-const REST_MS = 10 * MINUTE
+const REST_MS = MINUTE
 export const TIRED_LEVEL = 25
 export const DROP_CHANCE = 0.3
 export const HEALTH_PER_NIGHT = 20

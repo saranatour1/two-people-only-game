@@ -43,15 +43,15 @@ test('energy lasts sixteen hours in the game and never drops below nothing', () 
   assert.equal(energyLevel(energy, null, now - HOUR), 100)
 })
 
-test('ten minutes asleep are enough, from however little was left', () => {
+test('a minute asleep is enough, from however little was left', () => {
   const energy = { level: 100, at: now }
   const bed = now + 8 * GAME_HOUR
   assert.equal(energyLevel(energy, bed, bed), 50)
-  assert.equal(energyLevel(energy, bed, bed + 2 * MINUTE), 70)
-  assert.equal(energyLevel(energy, bed, bed + 10 * MINUTE), 100)
+  assert.equal(energyLevel(energy, bed, bed + 12_000), 70)
+  assert.equal(energyLevel(energy, bed, bed + MINUTE), 100)
   const late = now + 72 * HOUR
-  assert.equal(energyLevel(energy, late, late + 5 * MINUTE), 50)
-  assert.equal(energyLevel(energy, late, late + 10 * MINUTE), 100)
+  assert.equal(energyLevel(energy, late, late + 30_000), 50)
+  assert.equal(energyLevel(energy, late, late + MINUTE), 100)
 })
 
 test('tired starts at a quarter', () => {
