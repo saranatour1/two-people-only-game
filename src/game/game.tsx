@@ -30,7 +30,7 @@ import { PET_LOOKS } from '../../convex/lib/petLooks'
 import type { Renamed } from '../../convex/lib/names'
 import { waitingIn } from '../../convex/lib/post'
 import { startSearch, stopSearch } from './flatmate-search'
-import { codeFrom, inviteAbout, inviteTitle } from './invite'
+import { codeFrom, inviteAbout, inviteAt, inviteTitle } from './invite'
 import { useCallWhileClosing } from './use-call-while-closing'
 import { SceneBoundary } from './scene-boundary'
 import { doorbell, greet, knock, throughDoor } from './sound'
@@ -172,10 +172,12 @@ export function Game() {
   const { current, isLive } = known
   const { join: joinCode } = route.useSearch()
   const navigate = route.useNavigate()
-  const invite = useNeededQuery(
+  const now = useNow()
+  const sentInvite = useNeededQuery(
     api.households.invite,
     joinCode ? { joinCode } : 'skip',
   )
+  const invite = inviteAt(sentInvite, now)
   const create = useMutation(api.households.create)
   const join = useMutation(api.households.join)
   const renewCode = useMutation(api.households.renewCode)
@@ -213,7 +215,6 @@ export function Game() {
   const deciding = Boolean(joinCode) && !alreadyIn
   const playing = (homeless || home !== null) && !deciding
   const working = Boolean(home?.me.shift)
-  const now = useNow()
   const doingOf = useDoing(home?.house, now)
   const doing = doingOf(home?.me._id)
   const inJail = doing.state === 'jail'

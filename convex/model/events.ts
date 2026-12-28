@@ -2,8 +2,9 @@ import { v } from 'convex/values'
 import { internal } from '../_generated/api'
 import type { Id } from '../_generated/dataModel'
 import type { MutationCtx } from '../_generated/server'
+import { alarmsOf, isStillPlanned, setAlarm } from '../lib/alarms'
 import { doingOf } from '../lib/doing'
-import { RETRY_WHEN_NOBODY_IS_UP_MS, nextEventTime } from '../lib/events'
+import { LOOK_AGAIN_MS, nextEventTime, timeSomebodyIsFree } from '../lib/events'
 import { oneEvent } from '../lib/features'
 import { internalMutation } from '../lib/functions'
 import { playersIn } from '../lib/users'
@@ -19,10 +20,38 @@ export const happen = internalMutation({
   },
 })
 
+async function lookAt(
+  ctx: MutationCtx,
+  householdId: Id<'households'>,
+  at: number,
+  endsAt: number,
+) {
+  const job = await ctx.scheduler.runAt(endsAt, internal.model.events.due, {
+    householdId,
+    at,
+  })
+  await setAlarm(ctx, householdId, 'event', { endsAt, job })
+}
+
 async function scheduleEvent(ctx: MutationCtx, householdId: Id<'households'>) {
   const at = nextEventTime(Date.now(), Math.random())
   await patchHousehold(ctx, { _id: householdId }, { nextEventAt: at })
-  await ctx.scheduler.runAt(at, internal.model.events.due, { householdId, at })
+  await lookAt(ctx, householdId, at, at)
+}
+
+export async function catchUpOnEvent(
+  ctx: MutationCtx,
+  householdId: Id<'households'>,
+): Promise<void> {
+  const now = Date.now()
+  const nextEventAt = (await getHousehold(ctx, householdId))?.nextEventAt
+  if (nextEventAt === undefined || nextEventAt > now) return
+  const soon = Math.ceil(now + Math.random() * LOOK_AGAIN_MS.soon)
+  const alarm = (await alarmsOf(ctx, householdId)).find(
+    ({ name }) => name === 'event',
+  )
+  if (alarm && isStillPlanned(alarm, soon))
+    await lookAt(ctx, householdId, nextEventAt, soon)
 }
 
 export async function awaitEvent(
@@ -31,6 +60,7 @@ export async function awaitEvent(
   wasEmpty: boolean,
 ): Promise<void> {
   if (wasEmpty || nextEventAt === undefined) await scheduleEvent(ctx, _id)
+  else await catchUpOnEvent(ctx, _id)
 }
 
 export const due = internalMutation({
@@ -42,18 +72,11 @@ export const due = internalMutation({
     const here = (await playersIn(ctx, householdId)).filter((one) => one.online)
     if (here.length === 0) return null
     const now = Date.now()
-    const free = here.filter(
-      (one) => doingOf(one, household, now).state === 'free',
-    )
+    const busy = here.map((one) => doingOf(one, household, now))
+    const free = here.filter((_, index) => busy[index].state === 'free')
     if (free.length === 0) {
-      await ctx.scheduler.runAfter(
-        RETRY_WHEN_NOBODY_IS_UP_MS,
-        internal.model.events.due,
-        {
-          householdId,
-          at,
-        },
-      )
+      const endsAt = timeSomebodyIsFree(busy, now, Math.random())
+      await lookAt(ctx, householdId, at, endsAt)
       return null
     }
     await scheduleEvent(ctx, householdId)

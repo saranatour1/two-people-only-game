@@ -1,3 +1,5 @@
+import { isExpired } from '../../convex/lib/joinCode.ts'
+
 export const spacedCode = (code: string) =>
   code.match(/.{1,4}/g)?.join('-') ?? code
 
@@ -10,8 +12,22 @@ export const codeFrom = (pasted: string) =>
   /(?:[?&]join=|\/join\/)([\w-]+)/.exec(pasted)?.[1] ?? pasted.trim()
 
 export type Invite =
-  | { status: 'open'; petName: string; hostName: string; look: string }
+  | {
+      status: 'open'
+      expiresAt: number
+      petName: string
+      hostName: string
+      look: string
+    }
   | { status: 'expired' | 'yours' | 'full' | 'missing' }
+
+export const inviteAt = (
+  invite: Invite | undefined,
+  now: number,
+): Invite | undefined =>
+  invite?.status === 'open' && isExpired(invite.expiresAt, now)
+    ? { status: 'expired' }
+    : invite
 
 const NO_ENTRY = {
   expired: 'That invite has expired',

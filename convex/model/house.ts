@@ -4,8 +4,10 @@ import type { Doc } from '../_generated/dataModel'
 import type { MutationCtx } from '../_generated/server'
 import { annoyPartner, feelAboutPet } from './anger'
 import { BIG_SPENDING_FROM } from '../lib/anger'
+import { catchUpOnEvent } from './events'
 import { rememberDeed } from './favourite'
 import { requireHome, requireHousehold } from '../lib/access'
+import { setAlarm } from '../lib/alarms'
 import { doingOf, isGone } from '../lib/doing'
 import { wages } from '../lib/family'
 import type { NeedName, ShiftId } from '../lib/catalog'
@@ -436,6 +438,7 @@ const quitShift = mutation({
     const { user, household, name } = await requireHousehold(ctx)
     if (!user.shift) return null
     await storeShift(ctx, user._id, undefined)
+    await catchUpOnEvent(ctx, household._id)
     await logEvent(ctx, household._id, `${name} left work early. Unpaid.`, {
       kind: 'shift',
       by: user._id,
@@ -494,15 +497,14 @@ export const needAlarm = internalMutation({
         : `${household.petName} is bored. Something fell off a shelf.`,
       { kind: 'need' },
     )
-    if (name === 'food')
-      await ctx.scheduler.runAfter(
-        GRANDMA_RESCUES_AFTER_MS,
-        internal.model.people.rescue,
-        {
-          householdId,
-          setAt,
-        },
-      )
+    if (name === 'fun') return null
+    const endsAt = Date.now() + GRANDMA_RESCUES_AFTER_MS
+    const job = await ctx.scheduler.runAt(
+      endsAt,
+      internal.model.people.rescue,
+      { householdId, setAt },
+    )
+    await setAlarm(ctx, householdId, 'food', { endsAt, job })
     return null
   },
 })

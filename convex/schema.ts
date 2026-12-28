@@ -69,16 +69,25 @@ export default defineSchema({
         ...ofResident,
         kind: v.literal('online'),
         endsAt: v.number(),
+        job: v.optional(v.id('_scheduled_functions')),
       }),
       v.object({
         ...ofResident,
         kind: v.literal('bedtime'),
         endsAt: v.number(),
+        job: v.optional(v.id('_scheduled_functions')),
       }),
       v.object({
         ...ofResident,
         kind: v.literal('onlineCheck'),
         endsAt: v.number(),
+      }),
+      v.object({
+        ...ofHome,
+        kind: v.literal('alarm'),
+        name: v.union(v.literal('event'), v.literal('food'), v.literal('fun')),
+        endsAt: v.number(),
+        job: v.id('_scheduled_functions'),
       }),
       v.object({
         ...ofHome,

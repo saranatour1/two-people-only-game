@@ -14,14 +14,8 @@ import { feed } from '../lib/players'
 import { patchRoom } from '../lib/rooms'
 import { PUT_TO_BED_AFTER_MS } from '../lib/sleep'
 import { endVisit, sendAllOut } from '../lib/visiting'
-import {
-  endOnline,
-  extendVisit,
-  onlineOf,
-  onlineRow,
-  stayUntil,
-  storeOnline,
-} from '../lib/online'
+import { callOffAlarms } from '../lib/alarms'
+import { endOnline, onlineRow, stayUntil } from '../lib/online'
 import { homeIdOf, playerOf, playersIn } from '../lib/users'
 import { getHousehold, roomOf } from '../lib/household'
 
@@ -41,6 +35,7 @@ async function updateLights(ctx: MutationCtx, householdId: Id<'households'>) {
   if (lit) return
   await sendAllOut(ctx, household)
   await pauseClock(ctx, household._id)
+  await callOffAlarms(ctx, household._id)
 }
 
 export async function arrive(
@@ -64,11 +59,9 @@ export async function arrive(
 }
 
 async function endVisitEarlier(ctx: MutationCtx, who: Resident, at: number) {
-  const online = await onlineOf(ctx, who)
+  const online = await onlineRow(ctx, who)
   if (!online || online.endsAt <= Math.max(at, Date.now())) return
-  if (online.nextCheckAt > at || online.nextCheckAt <= Date.now())
-    await stayUntil(ctx, who, at)
-  else await storeOnline(ctx, who, { ...online, endsAt: at })
+  await stayUntil(ctx, who, at)
 }
 
 const onlineUntil = query({
@@ -96,13 +89,10 @@ const checkIn = mutation({
     }
     if (!householdId) throw new ConvexError('You do not live in a house yet.')
     const who = { userId, householdId }
-    if (await extendVisit(ctx, who, endsAt)) return now
-    const online = await onlineOf(ctx, who)
+    const online = await onlineRow(ctx, who)
+    await stayUntil(ctx, who, endsAt)
+    if (online && online.endsAt > now) return now
     const room = await roomOf(ctx, householdId)
-    if (online && online.nextCheckAt > now)
-      await storeOnline(ctx, who, { ...online, endsAt })
-    else await stayUntil(ctx, who, endsAt)
-    if (online && online.nextCheckAt > now) return now
     await forgetBedtime(ctx, who)
     await updateLights(ctx, householdId)
     await arrive(ctx, userId, { wasEmpty: !room?.lit })
@@ -117,8 +107,8 @@ export const checkOut = internalMutation({
     const householdId = await homeIdOf(ctx, userId)
     if (!householdId) return null
     const who = { userId, householdId }
-    const online = await onlineOf(ctx, who)
-    if (!online || online.nextCheckAt !== at) return null
+    const online = await onlineRow(ctx, who)
+    if (!online || (online.job && online.endsAt !== at)) return null
     if (online.endsAt > Date.now()) {
       await stayUntil(ctx, who, online.endsAt)
       return null

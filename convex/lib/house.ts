@@ -1,6 +1,7 @@
 import { internal } from '../_generated/api'
 import type { Id } from '../_generated/dataModel'
 import type { MutationCtx } from '../_generated/server'
+import { callOffAlarms, setAlarm } from './alarms'
 import type { Need, NeedName } from './catalog'
 import { msUntilAlarm } from './catalog'
 import { afterAction } from './afterAction'
@@ -104,10 +105,12 @@ export async function scheduleNeedAlarm(
   need: Need,
 ) {
   const delay = msUntilAlarm(name, need)
-  if (delay === null) return
-  await ctx.scheduler.runAt(need.at + delay, internal.model.house.needAlarm, {
-    householdId,
-    name,
-    setAt: need.at,
-  })
+  if (delay === null) return await callOffAlarms(ctx, householdId, [name])
+  const endsAt = Math.ceil(need.at + delay)
+  const job = await ctx.scheduler.runAt(
+    endsAt,
+    internal.model.house.needAlarm,
+    { householdId, name, setAt: need.at },
+  )
+  await setAlarm(ctx, householdId, name, { endsAt, job })
 }

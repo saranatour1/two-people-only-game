@@ -16,12 +16,13 @@ import { internalMutation, mutation, query } from '../lib/functions'
 import { FILLS } from '../lib/food'
 import { logEvent } from '../lib/house'
 import { carAt } from './driving'
+import { catchUpOnEvent } from './events'
 import { feed, heal, patchPlayer } from '../lib/players'
 import { KINDS, kindOf } from '../lib/rental'
 import type { Sleeper } from '../lib/sleep'
 import * as rules from '../lib/sleep'
 import { BEGIN_MS } from '../lib/sleepwalk'
-import { onlineOf } from '../lib/online'
+import { onlineRow } from '../lib/online'
 import { addTrash } from './trash'
 import { homeView } from '../lib/homeView'
 import { homeIdOf, playerOf, playersIn } from '../lib/users'
@@ -129,12 +130,13 @@ export async function wakeUp(
     userId,
     Math.round(((energy - before) / rules.MAX_ENERGY) * rules.HEALTH_PER_NIGHT),
   )
-  if (!(await onlineOf(ctx, { userId, householdId })))
+  if (!(await onlineRow(ctx, { userId, householdId })))
     await sendToBedAt(
       ctx,
       { userId, householdId },
       now + rules.PUT_TO_BED_AFTER_MS,
     )
+  await catchUpOnEvent(ctx, householdId)
   return true
 }
 
