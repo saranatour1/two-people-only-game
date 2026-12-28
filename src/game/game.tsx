@@ -1084,6 +1084,7 @@ export function Game() {
         !overTown &&
         !looksOut &&
         (added.panel ??
+          added.dash ??
           (touch ? null : (
             <Hands
               house={home.house}

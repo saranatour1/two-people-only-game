@@ -44,7 +44,7 @@ let rising: { then: MoveId | null } | null = null
 export type Ride = {
   move: MoveId
   go: (
-    keys: { right: number; up: number },
+    keys: { right: number; up: number; brake: boolean },
     blocked: (x: number, z: number) => boolean,
     seconds: number,
   ) => void
@@ -97,6 +97,11 @@ const DIRECTIONS: Record<string, [right: number, up: number]> = {
 const held = new Set<string>()
 const stick = { right: 0, up: 0 }
 let stickHeld = false
+const brakes = { key: false, button: false }
+
+export function pressBrake(isDown: boolean) {
+  brakes.button = isDown
+}
 
 export function takeStick() {
   stickHeld = true
@@ -127,6 +132,7 @@ function takeRide(next: Ride | null) {
   if (ride === next) return
   const before = ride
   ride = next
+  brakes.button = false
   seatWatchers.forEach((tell) => tell())
   before?.left?.()
 }
@@ -165,8 +171,9 @@ export function carryOn(level: Level, isSteering: boolean, seconds: number) {
   if (!ride) return null
   ground = level
   const keys = isSteering ? pressed() : { right: 0, up: 0 }
+  const brake = isSteering && (brakes.key || brakes.button)
   const on = ride
-  on.go(keys, solid(level), seconds)
+  on.go({ ...keys, brake }, solid(level), seconds)
   return on
 }
 
@@ -412,6 +419,7 @@ export function useKeys(
       } else if (event.code === 'Space') {
         if (isButton(event.target)) return
         event.preventDefault()
+        if (ride) brakes.key = true
         if (event.repeat || !canMove() || ride) return
         if (seat) getUp()
         else jump(mover)
@@ -440,6 +448,7 @@ export function useKeys(
       held.delete(event.code)
       mover.running = event.shiftKey && mover.running
       if (event.code === 'KeyC') mover.crouching = false
+      if (event.code === 'Space') brakes.key = false
     }
     const letGo = stopWalking
     window.addEventListener('keydown', down)
@@ -469,6 +478,7 @@ export function stopWalking() {
   held.clear()
   Object.assign(stick, { right: 0, up: 0 })
   stickHeld = false
+  brakes.key = false
   mover.running = false
   mover.crouching = false
   dodging = false

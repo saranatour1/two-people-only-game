@@ -163,3 +163,15 @@ test('it brakes for people ahead, and in time', () => {
   assert.ok(!mustStopFor(car, [{ x: 1.2, z: car.z + 0.1 }], 1))
   assert.ok(mustStopFor(car, [{ x: 0, z: car.z - 3 }], -1))
 })
+
+test('the brake stops it, holds it there and lights up', () => {
+  const car = parked()
+  go(car, { gas: 1 }, 5)
+  assert.equal(car.brakes, false)
+  go(car, { gas: 1, brake: true }, 0.5)
+  assert.ok(car.brakes && car.speed > 0)
+  go(car, { gas: -1, brake: true }, 3)
+  assert.equal(car.speed, 0)
+  go(car, { gas: -1 }, 1)
+  assert.ok(car.speed < 0 && !car.brakes)
+})

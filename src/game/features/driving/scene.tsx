@@ -19,15 +19,18 @@ import { isInCar } from './car'
 import { AXLES, MAX_WHEEL_ANGLE, WHEEL } from './drive'
 import { TRUNK_HOLDS } from '../../../../convex/lib/sleep'
 import { BottleBag } from '../sleep/things'
+import { showDash } from './dash'
 import { Lights } from './lights'
 import { readStreets, roughAt } from './roads'
 import { WHEEL_ARCH, bodyShape, panelShape, trimShape } from './shape'
-import { hum } from './sound'
+import { honk, hum } from './sound'
 import { rock, swayed } from './sway'
 import { STEERING, wheelTurn } from './wheel'
 
 const STANDS_STILL_BELOW_SPEED = 0.25
 const ENGINE_HEARD_WITHIN_M = 45
+const BRAKES_FROM_SLOWING = 4
+const BRAKE_LIGHT_STAYS_S = 0.25
 const LEAN_PIVOT = [0, 0, 0] as const
 const SHADOW_UNDER_CAR = { wide: 2.5, long: 5.3 }
 const SACK_PLACES = [-0.36, 0.36]
@@ -181,6 +184,8 @@ export default function Car({
   const last = useRef<CarNow | null>(null)
   const rolled = useRef(0)
   const moving = useRef(false)
+  const slowed = useRef(0)
+  const braking = useRef(false)
   useEffect(() => () => onMoving?.(false), [onMoving])
 
   useFrame((_, delta) => {
@@ -196,6 +201,15 @@ export default function Car({
       (car.x - before.x) * Math.sin(car.turn) +
       (car.z - before.z) * Math.cos(car.turn)
     if (Math.abs(metres) < 3) rolled.current += metres / WHEEL
+    if (seconds > 0) {
+      const slowing = (Math.abs(before.speed) - Math.abs(car.speed)) / seconds
+      slowed.current =
+        slowing > BRAKES_FROM_SLOWING
+          ? BRAKE_LIGHT_STAYS_S
+          : slowed.current - seconds
+    }
+    braking.current = driver !== null && (car.brakes ?? slowed.current > 0)
+    if (!isTheirs && !racer) showDash(car, braking.current)
     const { body } = car
     let goal = body.steer
     if (driver === 'me') goal = car.steer ?? 0
@@ -234,14 +248,15 @@ export default function Car({
       moving.current = isMoving
       onMoving?.(isMoving)
     }
-    if (!isHeard) return
-    const away = isInCar(mover.doing?.id)
-      ? 0
-      : Math.hypot(car.x - watcher().x, car.z - watcher().z)
+    const away =
+      !isTheirs && isInCar(mover.doing?.id)
+        ? 0
+        : Math.hypot(car.x - watcher().x, car.z - watcher().z)
     const volume = driver
       ? Math.max(0, 1 - away / ENGINE_HEARD_WITHIN_M) ** 2
       : 0
-    hum(Math.abs(car.speed), volume)
+    if (before.honks && car.honks && car.honks !== before.honks) honk(volume)
+    if (isHeard) hum(Math.abs(car.speed), volume, braking.current)
   })
 
   return (
@@ -275,7 +290,11 @@ export default function Car({
             <BottleBag size={2} />
           </group>
         ))}
-        <Lights driven={driver !== null} shines={!isTheirs && !raced} />
+        <Lights
+          driven={driver !== null}
+          shines={!isTheirs && !raced}
+          brakes={() => braking.current}
+        />
         <mesh position={[0, 1.18, 0.72]} rotation={[-0.62, 0, 0]}>
           <planeGeometry args={[1.34, 0.54]} />
           <meshStandardMaterial

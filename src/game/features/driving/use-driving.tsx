@@ -3,7 +3,15 @@ import { lazy, useEffect, useMemo, useRef, useState } from 'react'
 import { api } from '~/lib/api'
 import { TRUNK_HOLDS, count } from '../../../../convex/lib/sleep'
 import { FOLK } from '../../../../convex/lib/people'
-import { board, canStand, standAt, useRide, walker } from '../../world/walker'
+import {
+  board,
+  canStand,
+  mover,
+  pressBrake,
+  standAt,
+  useRide,
+  walker,
+} from '../../world/walker'
 import type { Spot } from '../../world/spot'
 import { BottleIcon, CarIcon } from '../../ui/icons'
 import type { Additions, FeatureGame } from '../feature'
@@ -24,10 +32,12 @@ import {
   seen,
 } from './car'
 import type { SeatId } from './car'
+import { Dash } from './dash'
 import { drive, fromCar, mustStopFor } from './drive'
 import { clink } from '../sleep/clink'
+import { again } from '../moves/movement'
 import { limitFor } from './roads'
-import { bump, door } from './sound'
+import { bump, door, honk } from './sound'
 import { loose } from '../../outdoors/obstacles'
 import { useHome } from '../../use-home'
 import { isTouch } from '../../touch'
@@ -38,6 +48,17 @@ const CAR_NAME = 'Grandma’s car'
 const NOTICE_SHOWN_MS = 7_000
 const SAVE_EVERY_MS = 20_000
 const SOFT_KNOCK_BELOW = 1.2
+const HONKS_EVERY_MS = 1_000
+
+let honkedAt = -Infinity
+/** Your partner hears it because the count of your move goes up. */
+function honks() {
+  if (mover.doing?.id !== 'drive') return
+  if (performance.now() - honkedAt < HONKS_EVERY_MS) return
+  honkedAt = performance.now()
+  again(mover)
+  honk()
+}
 
 export function onFoot(
   game: FeatureGame | null,
@@ -171,8 +192,9 @@ export function useDriving(game: FeatureGame | null): Additions | null {
     Object.assign(own, { x, z, turn, speed: 0, steer: 0 })
     board({
       move: 'drive',
-      go: ({ right, up }, blocked, seconds) => {
-        const hands = { gas: up, wheel: right }
+      keys: { KeyH: honks },
+      go: ({ right, up, brake }, blocked, seconds) => {
+        const hands = { gas: up, wheel: right, brake }
         const hard = drive(
           own,
           hands,
@@ -191,7 +213,7 @@ export function useDriving(game: FeatureGame | null): Additions | null {
     setTold(
       isTouch()
         ? 'Push the stick up to drive, pull it down to brake and go back. Stop to get out.'
-        : 'W drives, S brakes and goes back, A and D steer. Stop to get out with E.',
+        : 'W drives, S goes back, Space brakes, A and D steer, H is the horn. Stop to get out with E.',
     )
   }
   const hasPet = petAt?.at === 'out' && petAt.userId === game.me._id
@@ -285,6 +307,16 @@ export function useDriving(game: FeatureGame | null): Additions | null {
                 }),
             },
           ],
+    dash: seat && <Dash />,
+    tricks:
+      seat === 'drive'
+        ? [
+            ...(isMoving
+              ? [{ id: 'brake', label: 'Brake', hold: pressBrake }]
+              : []),
+            { id: 'horn', label: 'Horn', isAlwaysShown: true, run: honks },
+          ]
+        : null,
     notice: told,
   }
 }

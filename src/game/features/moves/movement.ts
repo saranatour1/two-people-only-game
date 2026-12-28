@@ -57,6 +57,10 @@ export function hold(mover: Mover, id: MoveId | null) {
   else mover.doing = null
 }
 
+export function again(mover: Mover) {
+  if (mover.doing) begin(mover, mover.doing.id)
+}
+
 export function jump(mover: Mover) {
   if (mover.busy > 0) return
   mover.busy = JUMP.time

@@ -114,7 +114,11 @@ export type InHand = {
 
 export type Meter = { label: string; Icon: Icon; time: string; price: string }
 
-export type TrickButton = { id: string; label: string; run: () => void }
+export type TrickButton = {
+  id: string
+  label: string
+  isAlwaysShown?: boolean
+} & ({ run: () => void } | { hold: (isDown: boolean) => void })
 
 export type Work = {
   label: string
@@ -137,6 +141,7 @@ export type Additions = {
   mood?: { text: string; run: () => void } | null
   inHand?: (InHand & { inBag?: boolean; run?: () => void }) | null
   meter?: Meter | null
+  dash?: ReactNode
   tricks?: ReadonlyArray<TrickButton> | null
   work?: Work | null
   panel?: ReactNode
