@@ -577,6 +577,7 @@ export const FOUNTAINS = [SQUARES[1], SQUARES[2]].map(({ x, z }, i) => ({
   r: i ? 3.1 : 2.4,
 }))
 export const HEAD = here(190, 5)
+export const WRECK = { x: 26, z: -14 }
 export const HEAD_LIFT_M = 5
 
 export const LAMPS: ReadonlyArray<At> = (

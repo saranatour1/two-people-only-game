@@ -14,6 +14,9 @@ import type { BufferGeometry, Material } from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { Builder, shade, tint } from '../../outdoors/builder'
 import type { Vec } from '../../outdoors/builder'
+import { WATERS } from '../../../../convex/lib/fishing'
+import type { Water } from '../../../../convex/lib/fishing'
+import { middleOf } from '../fishing/places'
 import {
   BOARD,
   BOOTHS,
@@ -828,7 +831,23 @@ export function mapPicture() {
     pen.fill()
     label(name, middle, -12, 21)
   }
-  label('You are here', { x: GATE.x + 34, z: GATE.z }, 44)
+  for (const water of WATERS as ReadonlyArray<Water>) {
+    if (!water.lake) continue
+    const { x: px, z: pz } = middleOf(water)
+    const [x, y] = [20 + (px - PARK.minX) * dots, top + (pz - PARK.minZ) * dots]
+    pen.fillStyle = '#1f6a86'
+    pen.beginPath()
+    pen.arc(x, y, 11, 0, Math.PI * 2)
+    pen.fill()
+    pen.fillStyle = '#ffffff'
+    pen.beginPath()
+    pen.ellipse(x + 1.5, y, 5.5, 3.2, 0, 0, Math.PI * 2)
+    pen.moveTo(x - 2, y)
+    pen.lineTo(x - 7.5, y - 3.6)
+    pen.lineTo(x - 7.5, y + 3.6)
+    pen.fill()
+  }
+  label('You are here', { x: GATE.x + 34, z: GATE.z }, 74)
   pen.fillStyle = '#7a3f73'
   pen.fillRect(0, 0, wide, 62)
   pen.fillStyle = '#fbf1d6'

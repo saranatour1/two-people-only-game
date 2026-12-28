@@ -164,11 +164,12 @@ const land = mutation({
       ...(money > 0 && { wallet: household.wallet + money }),
     })
     const about = { kind: 'fishing', by: user._id }
+    const from = rules.findWater(cast.water).lake ?? 'the Böhme'
     if (isBox)
       await logEvent(
         ctx,
         household._id,
-        `${name} fished a cardboard box out of the Böhme. ${petName} will be delighted.`,
+        `${name} fished a cardboard box out of ${from}. ${petName} will be delighted.`,
         about,
       )
     else if (news)
@@ -186,7 +187,7 @@ const land = mutation({
       await logEvent(
         ctx,
         household._id,
-        `${name} pulled piece of trash number ${rules.trashIn(book)} out of the Böhme. The town says thank you with €${prize}, and the salmon have heard about it.`,
+        `${name} pulled piece of trash number ${rules.trashIn(book)} out of ${from}. The town says thank you with €${prize}, and the salmon have heard about it.`,
         about,
       )
     const who = { userId: user._id, householdId: household._id }
@@ -259,7 +260,7 @@ const check = mutation({
       household._id,
       place.closed
         ? `The warden caught ${name} at the Tiergarten pond, right next to the sign.`
-        : `The warden caught ${name} on the Böhme without a licence.`,
+        : `The warden caught ${name} ${place.lake ? `at ${place.lake}` : 'on the Böhme'} without a licence.`,
       { kind: 'fishing', by: user._id, ...(fine > 0 && { money: -fine }) },
     )
     return verdict

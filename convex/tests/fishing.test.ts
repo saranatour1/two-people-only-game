@@ -247,6 +247,17 @@ test('he lets you off once, and looks at you once on every round', () => {
   assert.equal(caughtByWarden({ ...there, until: 12 }, {}, anna), null)
 })
 
+test('the lakes in the Heide Park hold what lives in still water', () => {
+  const share = (water: WaterId, home: WaterId) => {
+    let count = 0
+    for (const [kind, times] of casts(water, 12, 4_000))
+      if (kindOf(kind).home === home) count += times
+    return count / 4_000
+  }
+  assert.ok(share('heide-squid', 'meadow') > 2 * share('town', 'meadow'))
+  assert.ok(share('heide-quiet', 'mill') > 2 * share('town', 'mill'))
+})
+
 test('a licence is good everywhere but at the pond', () => {
   const licences = [anna]
   assert.ok(isAllowed('town', { licences }, anna))
@@ -282,6 +293,7 @@ test('Old Heinz only bites once everything else is done', () => {
       catchOf({ ...cast, at: at * 7_919, ready, ...extra }),
     ).filter(({ kind }) => kind === 'heinz').length
   assert.equal(count(false), 0)
+  assert.equal(count(true, { water: 'heide-squid' }), 0)
   assert.ok(count(true) > 400 && count(true) < 2_000)
   assert.ok(count(true, { map: true, cheese: true }) > 0.9 * count(true))
   assert.ok(!isEquipped({ ready: true }, {}))

@@ -41,6 +41,7 @@ import { serve as kneel } from '../care/helping'
 import { COUNTER as PUB_COUNTER } from '../drinks/places'
 import { handsFree } from '../feature'
 import type { Additions, FeatureGame } from '../feature'
+import { inPark } from '../heidepark/layout'
 import { SINK_AT } from '../kitchen/places'
 import { scrub } from '../kitchen/sound'
 import { hold as holdMove } from '../moves/movement'
@@ -65,6 +66,7 @@ const TOLD_MS = 6_000
 const FILLET_MS = 1_800
 const REEL_CLICK_EVERY_S = 0.09
 const PLACE_TAKEN_WITHIN_M = 1.1
+const PARK_SHOWN_WITHIN_M = 60
 const VIEW = { height: 1.65, further: 0.98, swing: 2.4 }
 const ASIDE = 0.3
 const VIEW_OF_CATCH = { height: 0.42, further: 0.56, aside: Math.PI - 0.45 }
@@ -375,6 +377,7 @@ export function useFishing(game: FeatureGame | null): Additions | null {
       ),
     )
   const isKnown = Object.keys(book).length > 0
+  const isAtPark = place === 'town' && inPark(walker, PARK_SHOWN_WITHIN_M)
   return {
     spots,
     alone: isOut,
@@ -382,7 +385,9 @@ export function useFishing(game: FeatureGame | null): Additions | null {
     scenes: {
       town: <Scene flat={house._id} anglers={anglers} tackle={tackle} />,
     },
-    pins: WATERS.filter((_, index) => index === 0 || isKnown).map((water) => ({
+    pins: WATERS.filter((water: Water, index) =>
+      water.lake ? isAtPark : index === 0 || isKnown,
+    ).map((water) => ({
       id: `fishing-${water.id}`,
       name: water.name,
       detail: findWater(water.id).closed ? 'Fishing forbidden' : 'Fishing',

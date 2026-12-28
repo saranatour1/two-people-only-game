@@ -1,7 +1,7 @@
 import { Builder, shade, tint } from '../../outdoors/builder'
 import type { Tint, Vec } from '../../outdoors/builder'
 import { kalmarTrack, nachtflugTrack } from './coasters'
-import { MIDDLE, PLATFORMS, offPath } from './layout'
+import { MIDDLE, PLATFORMS, WRECK, offPath } from './layout'
 import { PAINT, ball, railing, striped, turned } from './parts'
 import type { Parts } from './parts'
 import { KALMAR, NACHTFLUG } from './rides'
@@ -130,7 +130,6 @@ export function kalmarStation(parts: Parts) {
   )
 }
 
-const WRECK = { x: 26, z: -14 }
 export const SPLASHES: ReadonlyArray<readonly [x: number, z: number]> = [
   [18, -11.6],
   [18, -16.6],

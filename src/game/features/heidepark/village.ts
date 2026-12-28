@@ -1,5 +1,8 @@
 import { shade, tint } from '../../outdoors/builder'
 import type { Vec } from '../../outdoors/builder'
+import { WATERS } from '../../../../convex/lib/fishing'
+import type { Water } from '../../../../convex/lib/fishing'
+import { from, middleOf } from '../fishing/places'
 import { bench } from './fairground'
 import {
   FOUNTAINS,
@@ -12,6 +15,7 @@ import {
   CENTRES,
   STALL,
   STALLS,
+  isWet,
   seededDice,
 } from './layout'
 import { PAINT, ball, ring, striped, turned } from './parts'
@@ -438,6 +442,62 @@ export function furniture(parts: Parts, has: Has) {
       if (seededDice(x, z, 50) > 0.6)
         ball(stone, [x + 1.4, 0, z + 0.3], [0.4, 0.3, 0.4], tint('#8d8a82'), 7)
     }
+  }
+}
+
+const DECK = { wide: 4.4, deep: 1.3, planks: 9, high: 0.035 }
+const REEDS = { from: 2.7, wide: 2.6, count: 34 }
+const reed = tint('#7d8f4a')
+const cattail = tint('#6b4326')
+export function fishingDecks({ wood, plain }: Parts, has: Has) {
+  const lakes = WATERS.filter(({ lake }: Water) => lake)
+  for (const water of lakes) {
+    const { turn } = water
+    const middle = middleOf(water)
+    if (!has(near(middle))) continue
+    const at = (ahead: number, left: number) => from(middle, turn, ahead, left)
+    for (let i = 0; i < DECK.planks; i++) {
+      const plank = near(at(0, ((i + 0.5) / DECK.planks - 0.5) * DECK.wide))
+      wood.box(
+        [plank.x, 0, plank.z],
+        [DECK.wide / DECK.planks - 0.03, DECK.high, DECK.deep],
+        turn,
+        shade(oak, 1.35 + ((i * 5) % 4) * 0.08),
+        GRAIN,
+      )
+    }
+    for (const side of [-1, 1])
+      for (let i = 0; i < REEDS.count; i++) {
+        const dice = (salt: number) => seededDice(i * 1.3 + turn, side, salt)
+        const spot = at(
+          0.9 + dice(1) * 1.6,
+          side * (REEDS.from + dice(2) * REEDS.wide),
+        )
+        if (!isWet(spot)) continue
+        const { x, z } = near(spot)
+        const high = 0.8 + dice(3) * 0.9
+        const [bx, bz] = [
+          x + (dice(4) - 0.5) * 0.35,
+          z + (dice(5) - 0.5) * 0.35,
+        ]
+        plain.pipe(
+          [x, -0.1, z],
+          [bx, high, bz],
+          [0.022, 0.008],
+          shade(reed, 0.8 + dice(6) * 0.45),
+          { sides: 3 },
+        )
+        if (i % 4 === 0)
+          plain.pipe(
+            [bx, high - 0.04, bz],
+            [bx, high + 0.17, bz],
+            0.03,
+            cattail,
+            {
+              sides: 5,
+            },
+          )
+      }
   }
 }
 

@@ -23,6 +23,7 @@ import type {
   TackleId,
   TaskId,
   UnlockId,
+  Water,
 } from '../../../../convex/lib/fishing'
 import { Bar } from '../../ui/bar'
 import { BarButton } from '../../ui/bar-button'
@@ -354,10 +355,12 @@ function clueOf(id: CatchId) {
   const best = times.length ? ` Best ${times.join(' and ')}.` : ''
   if (home === 'pond') return `Bites where you may not fish.${best}`
   const water = WATERS.find((one) => one.id === home)?.name
+  const isInPark = WATERS.some((one: Water) => one.like === home)
   const clues = [
     night && 'at night',
     deep && 'far out',
-    water && water.replace('Böhme, ', ''),
+    water &&
+      `${water.replace('Böhme, ', '')}${home && isInPark ? ' or in the Heide Park' : ''}`,
     salmon && 'in a clean river',
   ].filter(Boolean)
   return `Bites ${clues.join(', ') || 'anywhere'}.${best}`

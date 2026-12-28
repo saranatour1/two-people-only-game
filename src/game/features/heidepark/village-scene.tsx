@@ -18,6 +18,7 @@ import type { Materials } from './rides-scene'
 import {
   balloons,
   bunting,
+  fishingDecks,
   fountains,
   furniture,
   gateTop,
@@ -67,6 +68,7 @@ export function Village({ materials }: { materials: Materials }) {
           (parts: Parts, bulbs: Array<Vec>) => {
             stalls(parts, bulbs, has)
             furniture(parts, has)
+            fishingDecks(parts, has)
           },
           0.075,
         ),
