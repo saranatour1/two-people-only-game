@@ -1,6 +1,7 @@
 import type { ConvexReactClient } from 'convex/react'
 import { useSyncExternalStore } from 'react'
 import type { Renamed } from '../../convex/lib/names'
+import { track } from './databuddy'
 import { greet } from './sound'
 import type { useCallWhileClosing } from './use-call-while-closing'
 import { api } from '~/lib/api'
@@ -65,7 +66,10 @@ export function startSearch({ convex, callWhileClosing, onRenamed }: Search) {
     const now = current.localQueryResult()
     if (now === undefined || (now && !now.house)) return
     end?.()
-    if (now) greet()
+    if (now) {
+      greet()
+      track('flat_joined', { via: 'search' })
+    }
   })
   end = () => {
     end = null

@@ -26,9 +26,10 @@ import {
 import { foodLevel } from '../../convex/lib/food'
 import { MAX_HEALTH } from '../../convex/lib/health'
 import { defaultLook } from '../../convex/lib/look'
-import { PET_LOOKS } from '../../convex/lib/petLooks'
+import { PET_LOOKS, findPetLook } from '../../convex/lib/petLooks'
 import type { Renamed } from '../../convex/lib/names'
 import { waitingIn } from '../../convex/lib/post'
+import { track } from './databuddy'
 import { startSearch, stopSearch } from './flatmate-search'
 import { codeFrom, inviteAbout, inviteAt, inviteTitle } from './invite'
 import { useCallWhileClosing } from './use-call-while-closing'
@@ -246,7 +247,10 @@ export function Game() {
   useEffect(() => {
     if (!homeless || !joinCode || !joinOnArrival.current) return
     joinOnArrival.current = false
-    void run(async () => hearNames(await join({ joinCode })))
+    void run(async () => {
+      hearNames(await join({ joinCode }))
+      track('flat_joined', { via: 'invite' })
+    })
   }, [homeless, joinCode, join, run, hearNames])
 
   const homeId = home?.house._id ?? (homeless ? 'empty' : null)
@@ -1200,11 +1204,12 @@ export function Game() {
               <Button
                 className="h-12 text-base"
                 onClick={() =>
-                  void run(async () =>
+                  void run(async () => {
                     hearNames(
                       await join({ joinCode: joinCode!, leaveCurrent: true }),
-                    ),
-                  )
+                    )
+                    track('flat_joined', { via: 'invite' })
+                  })
                 }
               >
                 Move in
@@ -1227,9 +1232,10 @@ export function Game() {
           onLook={setPetLook}
           problem={problem}
           onSubmit={(petName) =>
-            void run(async () =>
-              hearNames(await create({ petName, look: petLook })),
-            )
+            void run(async () => {
+              hearNames(await create({ petName, look: petLook }))
+              track('pet_adopted', { species: findPetLook(petLook).species })
+            })
           }
           onClose={() => setSheet(null)}
         />
