@@ -54,7 +54,6 @@ export const Route = createRootRoute({
       { rel: 'stylesheet', href: appCss },
       { rel: 'icon', type: 'image/svg+xml', href: '/favicon.svg' },
     ],
-    scripts: [DATABUDDY],
   }),
   component: RootDocument,
 })
@@ -65,6 +64,9 @@ function RootDocument() {
       <head>
         <ScriptOnce>{WAIT_FOR_FILES}</ScriptOnce>
         <ScriptOnce>{SKIP_REFUSALS}</ScriptOnce>
+        {/* React moves an async script to the top of the head, before the one
+            above, unless it has a handler. */}
+        <script {...DATABUDDY} onLoad={() => undefined} />
         <HeadContent />
       </head>
       <body suppressHydrationWarning>
