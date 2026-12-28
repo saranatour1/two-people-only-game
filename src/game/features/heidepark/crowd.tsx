@@ -16,6 +16,8 @@ import type { Material } from 'three'
 import { HEAD, bodyAt, headAt } from '../../world/blob/shape'
 import type { Surface } from '../../world/blob/shape'
 import { inkMaterial, toon } from '../../world/blob/toon'
+import { PERSON_ROOM_M, isAt } from '../../world/bodies'
+import { walker } from '../../world/walker'
 import { rideTime } from './clock'
 import type { Frame } from './course'
 import {
@@ -28,12 +30,15 @@ import {
   seededDice,
 } from './layout'
 import {
+  HEIDEBAHN,
+  HEIDEBAHN_TRAINS,
   KALMAR,
   KARUSSELL,
   KETTENFLIEGER,
   NACHTFLUG,
   RIESENRAD,
   RIDES,
+  WHEEL_SEAT_Y,
   chairAt,
   freifall,
   FREIFALL,
@@ -362,28 +367,22 @@ function standers(): Array<Someone> {
       stand(x + dx * i, z + dz * i, turn, x + i * 3)
   }
   const { kalmar, nachtflug, heidebahnWest, heidebahnEast } = PLATFORMS
-  line(kalmar.x - 8, kalmar.z + 1.6, 5, Math.PI, [0.95, 0])
+  line(kalmar.x + 3.8, kalmar.z + 1.6, 5, Math.PI, [0.95, 0])
   line(nachtflug.x - 8.6, nachtflug.z + 1.6, 5, Math.PI, [0.95, 0])
   line(heidebahnWest.x - 0.4, heidebahnWest.z + 7.6, 3, -Math.PI / 2, [0, 0.9])
   line(heidebahnEast.x - 0.6, heidebahnEast.z - 9, 3, -Math.PI / 2, [0, 0.9])
-  line(CENTRES.riesenrad.x + 2.4, CENTRES.riesenrad.z - 4.6, 3, 0, [0.85, 0])
+  line(CENTRES.riesenrad.x + 2.5, CENTRES.riesenrad.z - 5, 3, 0, [0.85, 0])
   line(
-    CENTRES.kettenflieger.x + 2.6,
-    CENTRES.kettenflieger.z - 10,
+    CENTRES.kettenflieger.x + 3.6,
+    CENTRES.kettenflieger.z - 9.8,
     4,
     0.2,
     [0.9, -0.1],
   )
+  line(CENTRES.freifall.x - 5.6, CENTRES.freifall.z + 7, 4, Math.PI, [0.9, 0.1])
   line(
-    CENTRES.freifall.x - 4.2,
-    CENTRES.freifall.z + 7.4,
-    4,
-    Math.PI,
-    [0.9, 0.1],
-  )
-  line(
-    CENTRES.karussell.x + 7.6,
-    CENTRES.karussell.z + 1.2,
+    CENTRES.karussell.x + 8.6,
+    CENTRES.karussell.z + 3,
     3,
     -Math.PI / 2,
     [0.1, 0.9],
@@ -458,14 +457,21 @@ function riders(): Array<Someone> {
         into.turn.multiply(by.setFromAxisAngle(UP, turn))
         push(into, 0, 0.16, -0.92)
       })
-    for (let row = 1; row < 9; row += 2)
-      for (const side of [-0.38, 0.38])
-        seat('heidebahn', 0, 0.7, group * 60 + row * 5 + side, (now, into) => {
-          const { back, along } = heidebahnRow(row)
-          wagonAt(heidebahn(group, now) - back, 1.7, into)
-          push(into, side, 0.62, along)
-        })
   }
+  for (const train of HEIDEBAHN_TRAINS)
+    for (let row = 1; row < HEIDEBAHN.rows; row += 2)
+      for (const side of [-0.38, 0.38])
+        seat(
+          'heidebahn',
+          train,
+          0.7,
+          train * 60 + row * 5 + side,
+          (now, into) => {
+            const { back, along } = heidebahnRow(row)
+            wagonAt(heidebahn(train, now) - back, 1.7, into)
+            push(into, side, 0.62, along)
+          },
+        )
   for (let i = 1; i < FREIFALL.pairs; i += 2)
     for (const side of [-0.23, 0.23])
       seat('freifall', 0, 0.75, i * 3 + side, (now, into) => {
@@ -479,11 +485,11 @@ function riders(): Array<Someone> {
         into.turn.setFromAxisAngle(UP, turn)
       })
   for (let i = 1; i < RIESENRAD.count; i++)
-    for (const side of [-0.36, 0.36])
+    for (const side of [-0.44, 0.44])
       seat('riesenrad', 0, 0.6, i * 3 + side, (now, into) => {
         gondolaAt(i, now, into.at)
         into.turn.setFromAxisAngle(UP, i % 2 ? 0 : Math.PI)
-        push(into, side, -RIESENRAD.hangs + 0.32, -0.42)
+        push(into, side, WHEEL_SEAT_Y, -0.52)
       })
   for (let i = 1; i < KETTENFLIEGER.pairs; i += 2)
     for (const side of [-0.37, 0.37])
@@ -505,6 +511,7 @@ function riders(): Array<Someone> {
 }
 
 const SHOWN_WITHIN_M = 70
+const SOLID_WITHIN_M = 3
 const frame: Frame = { at: new Vector3(), turn: new Quaternion() }
 
 function group(
@@ -550,6 +557,12 @@ function group(
       someone.forEach((place, i) => {
         if (!place(now, frame) || frame.at.distanceTo(eye) > SHOWN_WITHIN_M)
           return
+        if (
+          !sits &&
+          Math.hypot(frame.at.x - walker.x, frame.at.z - walker.z) <
+            SOLID_WITHIN_M
+        )
+          isAt(place, frame.at, PERSON_ROOM_M)
         const tall = 0.86 + seededDice(i, salt, 2) * 0.24
         size.set(tall * (0.96 + seededDice(i, salt, 3) * 0.1), tall, tall)
         frame.at.x -= MIDDLE.x

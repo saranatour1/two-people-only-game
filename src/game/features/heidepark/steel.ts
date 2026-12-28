@@ -8,10 +8,10 @@ import {
   Vector3,
 } from 'three'
 import type { Material } from 'three'
-import type { Builder, Tint, Vec } from '../../outdoors/builder'
-import { DOTS_EVERY_M, frameOn } from './course'
+import type { Builder, Tint, Vec } from '../../outdoors/builder.ts'
+import { DOTS_EVERY_M, frameOn } from './course.ts'
 import type { Course, Frame } from './course'
-import { seededDice } from './layout'
+import { seededDice } from './layout.ts'
 
 export const GRAIN = 1.2
 export type Points = ReadonlyArray<readonly [number, number]>

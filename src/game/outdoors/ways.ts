@@ -1,6 +1,7 @@
 import { walker } from '../world/walker'
 import type { Point, Town } from './town'
 import { inPark, isWet } from '../features/heidepark/layout'
+import { bumps } from '../features/heidepark/solid'
 import { isWithin } from './places'
 import { inLoose, parked, touches } from './obstacles'
 import type { Obstacle } from './obstacles'
@@ -96,7 +97,11 @@ export function ways(
   }
   return (x: number, z: number) => {
     if (!isWithin(x, z)) return true
-    if (inPark({ x, z }) && isWet({ x, z }, PERSON_RADIUS_M)) return true
+    if (inPark({ x, z })) {
+      if (isWet({ x, z }, PERSON_RADIUS_M)) return true
+      if (bumps({ x, z }, PERSON_RADIUS_M) && !bumps(walker, PERSON_RADIUS_M))
+        return true
+    }
     if (
       AROUND_PERSON.some(([dx, dz]) => town.inBuilding(x + dx, z + dz)) ||
       inTrain(x, z)

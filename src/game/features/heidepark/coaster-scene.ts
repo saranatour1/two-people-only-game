@@ -1,11 +1,12 @@
-import { Builder, shade, tint } from '../../outdoors/builder'
+import { Builder, shade, tint } from '../../outdoors/builder.ts'
 import type { Tint, Vec } from '../../outdoors/builder'
-import { kalmarTrack, nachtflugTrack } from './coasters'
-import { MIDDLE, PLATFORMS, WRECK, offPath } from './layout'
-import { PAINT, ball, railing, striped, turned } from './parts'
+import { kalmarTrack, nachtflugTrack } from './coasters.ts'
+import { MIDDLE, PLATFORMS, WRECK, offPath } from './layout.ts'
+import { RAILINGS, TOWERS } from './solid.ts'
+import { PAINT, ball, railing, striped, turned } from './parts.ts'
 import type { Parts } from './parts'
-import { KALMAR, NACHTFLUG } from './rides'
-import { GRAIN, steelTrack } from './steel'
+import { KALMAR, NACHTFLUG } from './rides.ts'
+import { GRAIN, steelTrack } from './steel.ts'
 
 const { oak, pale, white, cream, iron, red, gold, slate, orange } = PAINT
 const KALMAR_PAINT = {
@@ -111,23 +112,7 @@ export function kalmarStation(parts: Parts) {
     gloss.box([lamp, 3.4, z + 0.2], [0.24, 0.36, 0.24], 0, gold)
     plain.bar([lamp, 3.76, z + 0.2], [lamp, 5.6, z + 0.2], 0.04, iron)
   }
-  railing(
-    wood,
-    [
-      [west, south],
-      [x - 6.4, south],
-    ],
-    oak,
-  )
-  railing(
-    wood,
-    [
-      [x - 3.4, south],
-      [east, south],
-      [east, north + 0.4],
-    ],
-    oak,
-  )
+  for (const line of RAILINGS.kalmar) railing(wood, line, oak)
 }
 
 export const SPLASHES: ReadonlyArray<readonly [x: number, z: number]> = [
@@ -486,13 +471,7 @@ export function nachtflugStation(parts: Parts) {
     0.2,
     tint('#d08a5a'),
   )
-  for (const [px, pz, r, tall] of [
-    [west - 0.6, south + 0.2, 1.9, 7.4],
-    [east + 0.6, south + 0.2, 1.9, 6.2],
-    [west - 0.6, north - 0.4, 1.6, 9.6],
-    [east + 0.6, north - 0.4, 1.6, 8.2],
-  ])
-    tower(parts, [px, 0, pz], r, tall)
+  for (const one of TOWERS) tower(parts, [one.x, 0, one.z], one.r, one.high)
   for (const px of [x - 7, x, x + 7])
     glass.box([px, 3.1, north + 0.3], [0.9, 1.2, 0.08], 0, white)
 }

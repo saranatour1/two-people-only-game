@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { bumps } from './solid.ts'
 import {
   ARRIVAL,
   BLOCKS,
@@ -22,6 +23,7 @@ const BODY = 0.26
 const isFree = (at: { x: number; z: number }) =>
   inPark(at, -BODY) &&
   !isWet(at, 0.3) &&
+  !bumps(at, BODY) &&
   BLOCKS.every(
     ({ x, z, w, d }) =>
       Math.abs(at.x - x) >= w / 2 + BODY || Math.abs(at.z - z) >= d / 2 + BODY,

@@ -1,9 +1,9 @@
-import { shade, tint } from '../../outdoors/builder'
+import { shade, tint } from '../../outdoors/builder.ts'
 import type { Vec } from '../../outdoors/builder'
-import { WATERS } from '../../../../convex/lib/fishing'
+import { WATERS } from '../../../../convex/lib/fishing.ts'
 import type { Water } from '../../../../convex/lib/fishing'
-import { from, middleOf } from '../fishing/places'
-import { bench } from './fairground'
+import { from, middleOf } from '../fishing/places.ts'
+import { bench } from './fairground.ts'
 import {
   FOUNTAINS,
   FURNITURE,
@@ -11,16 +11,21 @@ import {
   HEAD,
   HEAD_LIFT_M,
   MIDDLE,
-  PLATFORMS,
-  CENTRES,
   STALL,
   STALLS,
   isWet,
   seededDice,
-} from './layout'
-import { PAINT, ball, ring, striped, turned } from './parts'
+} from './layout.ts'
+import { PAINT, ball, ring, striped, turned } from './parts.ts'
 import type { Parts } from './parts'
-import { GRAIN } from './steel'
+import {
+  BALLOONS,
+  barrelOf,
+  BUNTING_POLES,
+  RIDE_SIGNS,
+  signPosts,
+} from './solid.ts'
+import { GRAIN } from './steel.ts'
 
 const { oak, pale, white, cream, iron, red, gold, teal, heather, leaf, sand } =
   PAINT
@@ -266,7 +271,7 @@ export function stalls(parts: Parts, bulbs: Bulbs, has: Has) {
     }
     for (const side of [-1, 0, 1]) bulbs.push(at(side * 1.2, 2.02, d / 2 + 0.3))
     goods(parts, sells, at, turn)
-    const [bx, , bz] = at(w / 2 + 0.55, 0, d / 2 - 0.2)
+    const { x: bx, z: bz } = barrelOf({ x, z, turn })
     turned(
       gloss,
       [bx, 0, bz],
@@ -394,7 +399,7 @@ const BLOOMS = [
   gold,
 ]
 export function furniture(parts: Parts, has: Has) {
-  const { plain, gloss, wood, stone } = parts
+  const { plain, gloss, wood } = parts
   for (const one of FURNITURE.map(near).filter(has)) {
     const { x, z, turn, kind } = one
     if (kind === 'bench') bench(parts, x, z, turn)
@@ -439,8 +444,6 @@ export function furniture(parts: Parts, has: Has) {
           3,
         )
       }
-      if (seededDice(x, z, 50) > 0.6)
-        ball(stone, [x + 1.4, 0, z + 0.3], [0.4, 0.3, 0.4], tint('#8d8a82'), 7)
     }
   }
 }
@@ -598,35 +601,20 @@ export function bunting(parts: Parts, bulbs: Bulbs) {
       if (i % 3 === 1) bulbs.push([a[0], a[1] - 0.1, a[2]])
     }
   }
-  const { x, z } = near(GATE)
   const pole = (px: number, pz: number, high = 5): Vec => {
     wood.pipe([px, 0, pz], [px, high, pz], [0.1, 0.07], oak)
     ball(parts.gloss, [px, high + 0.1, pz], 0.14, gold, 7)
     return [px, high - 0.1, pz]
   }
-  const entry = [
-    [x + 6, z - 6.4],
-    [x + 6, z + 6.4],
-    [x + 12.6, z - 10.2],
-    [x + 12.6, z + 10.2],
-    [x + 24, z - 9.8],
-    [x + 24, z + 9.4],
-  ].map(([px, pz]) => pole(px, pz))
+  const entry = BUNTING_POLES.entry.map(({ x, z }) => pole(x, z))
   string(entry[0], entry[1])
   string(entry[0], entry[2])
   string(entry[1], entry[3])
   string(entry[2], entry[4])
   string(entry[3], entry[5])
   string(entry[4], entry[5])
-  const [, plaza] = FOUNTAINS.map(near)
-  const ringed = Array.from({ length: 6 }, (_, i) => {
-    const angle = (i / 6) * Math.PI * 2 + 0.3
-    return pole(
-      plaza.x + Math.sin(angle) * 11.6,
-      plaza.z + Math.cos(angle) * 11.6,
-    )
-  })
-  const high = pole(plaza.x, plaza.z, 7.4)
+  const ringed = BUNTING_POLES.plaza.map(({ x, z }) => pole(x, z))
+  const high = pole(BUNTING_POLES.high.x, BUNTING_POLES.high.z, 7.4)
   for (const one of ringed) string(high, one)
 }
 
@@ -798,7 +786,7 @@ export function labelBoards(parts: Parts) {
     [x, y, z]: Vec,
     turn: number,
     wide: number,
-    posts = false,
+    posts: ReadonlyArray<{ x: number; z: number }> = [],
   ) => {
     const high = (wide * ROW) / 512
     const at = (aside: number, up: number, ahead: number): Vec => [
@@ -812,19 +800,14 @@ export function labelBoards(parts: Parts) {
       turn,
       oak,
     )
-    if (posts)
-      for (const side of [-1, 1])
-        wood.box(
-          [
-            at(side * (wide / 2 + 0.1), 0, 0)[0],
-            0,
-            at(side * (wide / 2 + 0.1), 0, 0)[2],
-          ],
-          [0.16, y + high / 2 + 0.3, 0.16],
-          turn,
-          oak,
-          GRAIN,
-        )
+    for (const post of posts)
+      wood.box(
+        [post.x, 0, post.z],
+        [0.16, y + high / 2 + 0.3, 0.16],
+        turn,
+        oak,
+        GRAIN,
+      )
     for (const way of [1, -1])
       boards.push({
         row: LABELS.indexOf(text),
@@ -844,48 +827,23 @@ export function labelBoards(parts: Parts) {
       turn,
       2,
     )
-  const { kalmar, nachtflug, heidebahnWest, heidebahnEast, wildwasser } =
-    PLATFORMS
-  const { freifall, riesenrad, kettenflieger, windjammer, karussell } = CENTRES
-  const put = (
-    text: (typeof LABELS)[number],
-    at: { x: number; z: number },
-    dx: number,
-    y: number,
-    dz: number,
-    turn: number,
-    wide: number,
-    posts = false,
-  ) =>
+  for (const one of RIDE_SIGNS) {
+    const posts = one.posts ? signPosts(one) : []
     board(
-      text,
-      [at.x - MIDDLE.x + dx, y, at.z - MIDDLE.z + dz],
-      turn,
-      wide,
+      one.ride as (typeof LABELS)[number],
+      [one.x, one.y, one.z],
+      one.turn,
+      one.wide,
       posts,
     )
-  put('Kalmar', kalmar, 0, 3.7, 2.6, 0, 5)
-  put('Nachtflug', nachtflug, 0, 4, 2.4, 0, 5)
-  put('Freifall', freifall, 0, 3, 5.9, 0, 3.2, true)
-  put('Riesenrad', riesenrad, 0, 3, -5.4, 0, 3.4, true)
-  put('Kettenflieger', kettenflieger, 0, 2.86, -8.9, 0, 2.9)
-  put('Windjammer', windjammer, 0, 2.9, -7, 0, 3.2, true)
-  put('Karussell', karussell, 6.9, 2.9, 0, Math.PI / 2, 3, true)
-  put('Heidebahn', heidebahnWest, 1.4, 2.6, -8, Math.PI / 2, 2.6, true)
-  put('Heidebahn', heidebahnEast, 1.6, 2.6, 8.6, Math.PI / 2, 2.6, true)
-  put('Wildwasser', wildwasser, 0, 2.7, 2.7, 0, 3)
+  }
   return { boards, rows: LABELS.length }
 }
 
 export function balloons(parts: Parts) {
   const { gloss } = parts
   const paints = [red, gold, teal, heather, tint('#d4708f')]
-  for (const [x, z] of [
-    [-191, 57.2],
-    [-22, 5.6],
-    [60, -58],
-    [148, 10],
-  ]) {
+  for (const { x, z } of BALLOONS) {
     gloss.pipe([x, 0, z], [x, 1.1, z], 0.05, iron)
     for (let i = 0; i < 9; i++) {
       const angle = i * 2.4
@@ -901,7 +859,7 @@ export function balloons(parts: Parts) {
   }
   striped(
     gloss,
-    [-191, 0.9, 57.2],
+    [BALLOONS[0].x, 0.9, BALLOONS[0].z],
     [
       [0.3, 0],
       [0.02, 0.2],

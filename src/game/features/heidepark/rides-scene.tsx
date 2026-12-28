@@ -43,6 +43,7 @@ import { newParts } from './parts'
 import type { Parts } from './parts'
 import {
   HEIDEBAHN,
+  HEIDEBAHN_TRAINS,
   KALMAR,
   KARUSSELL,
   KETTENFLIEGER,
@@ -276,7 +277,9 @@ const ZONES: ReadonlyArray<Zone> = [
       const bulbs: Bulbs = []
       const engine = new Group()
       engine.add(solid(locomotive(bulbs), gloss), strung(bulbs, bulb))
-      const engines = [engine, engine.clone()]
+      const engines = HEIDEBAHN_TRAINS.map((id) =>
+        id ? engine.clone() : engine,
+      )
       const { loco, wagon: long, wagons } = HEIDEBAHN
       return [
         ...engines.map((shape, from) => ({
@@ -288,7 +291,7 @@ const ZONES: ReadonlyArray<Zone> = [
           },
         })),
         ...Array.from({ length: wagons }, (_, index) =>
-          many(wagon(index), gloss, 2, (from, now, into) =>
+          many(wagon(index), gloss, engines.length, (from, now, into) =>
             wagonAt(
               heidebahn(from, now) - loco - 0.5 - index * long - long / 2,
               1.7,

@@ -12,6 +12,7 @@ import {
   STATION,
   seededDice,
 } from './layout.ts'
+import type { Obstacle } from '../../outdoors/obstacles.ts'
 import * as koloss from './track.ts'
 
 type At = { x: number; z: number }
@@ -42,8 +43,15 @@ export type Attraction = {
   seatOf: (spot: At) => Seat | null
   exit: (seat: Seat) => Standing
   stepOff?: (seat: Seat) => Standing
-  goes?: (group: number) => string
-  look: { behind: number; above: number; down: number; steady?: number }
+  platformOf?: (group: number) => number
+  goes?: (platform: number) => string
+  look: {
+    behind: number
+    above: number
+    down: number
+    ahead?: number
+    steady?: number
+  }
   told: { alone: string; both: string }
 }
 
@@ -217,7 +225,17 @@ export function freifall(now: number) {
   return { y: mix(BRAKE_TO_M, low, eased(t / 2.5)), turned, speed: 0 }
 }
 
-export const RIESENRAD = { r: 11, hub: 13.4, hangs: 1.9, count: 12, turns: 2 }
+const WHEEL_DECK_Z = CENTRES.riesenrad.z - 6.1
+export const RIESENRAD = {
+  r: 13.6,
+  hub: 17.2,
+  hangs: 3.1,
+  size: 1.25,
+  rims: 1.75,
+  count: 12,
+  turns: 2,
+}
+export const WHEEL_SEAT_Y = 0.32 * RIESENRAD.size - RIESENRAD.hangs
 const riesenradAt = cycle(14, 52)
 export const riesenradTurn = (now: number) =>
   glide(riesenradAt(0, now).gone / 52, 0.1) * FULL * RIESENRAD.turns
@@ -386,12 +404,22 @@ const STOPS = [
     z: PLATFORMS.heidebahnEast.z + 9,
   }),
 ] as const
+const HEIDEBAHN_ROWS = Math.ceil(HEIDEBAHN.rows / 2)
+export const HEIDEBAHN_TRAINS = [0, 1, 2, 3] as const
+const STATIONS = 2
+const startOf = (train: number) => train % STATIONS
 const heidebahnAt = cycle(18, HEIDEBAHN.takes)
-const stopped = (now: number) => heidebahnAt(0, now)
-export function heidebahn(from: number, now: number) {
+const stopped = (train: number, now: number) =>
+  heidebahnAt(Math.floor(train / STATIONS), now)
+export function heidebahn(train: number, now: number) {
+  const from = startOf(train)
   const starts = STOPS[from]
   const next = STOPS[1 - from] + (from ? rails.long : 0)
-  return mix(starts, next, glide(stopped(now).gone / HEIDEBAHN.takes, 0.07))
+  return mix(
+    starts,
+    next,
+    glide(stopped(train, now).gone / HEIDEBAHN.takes, 0.07),
+  )
 }
 export const wagonAt = (metres: number, half: number, into: Frame) =>
   wagonOn(rails, metres, half, into)
@@ -401,6 +429,34 @@ export const heidebahnRow = (row: number) => {
     back: HEIDEBAHN.loco + 0.5 + wagon * HEIDEBAHN.wagon + HEIDEBAHN.wagon / 2,
     along: 1.45 - (row % 3) * 1.5,
   }
+}
+
+const BODY_ON_RAILS = { wide: 0.85, wagon: 2.5, loco: 2.1 }
+let trains: { at: number; bodies: ReadonlyArray<Obstacle> } | undefined
+const railFrame: Frame = { at: new Vector3(), turn: new Quaternion() }
+export function heidebahnBodies(now: number) {
+  if (trains?.at === now) return trains.bodies
+  const bodyAt = (metres: number, long: number): Obstacle => {
+    const { at, turn } = wagonAt(metres, 1.6, railFrame)
+    return {
+      x: at.x,
+      z: at.z,
+      turn: 2 * Math.atan2(turn.y, turn.w),
+      wide: BODY_ON_RAILS.wide,
+      long,
+    }
+  }
+  const bodies = HEIDEBAHN_TRAINS.flatMap((train) => {
+    const front = heidebahn(train, now)
+    return [
+      bodyAt(front - HEIDEBAHN.loco / 2, BODY_ON_RAILS.loco),
+      ...Array.from({ length: HEIDEBAHN.wagons }, (_, wagon) =>
+        bodyAt(front - heidebahnRow(wagon * 3).back, BODY_ON_RAILS.wagon),
+      ),
+    ]
+  })
+  trains = { at: now, bodies }
+  return bodies
 }
 
 const channel = loopOf(RAPIDS.line)
@@ -572,7 +628,7 @@ export const RIDES: ReadonlyArray<Attraction> = [
     ),
     exit: beside({
       x: CENTRES.freifall.x,
-      z: CENTRES.freifall.z + 6.6,
+      z: CENTRES.freifall.z + 7.6,
       turn: 0,
     }),
     look: { behind: 0.75, above: 0.85, down: 0.34 },
@@ -585,11 +641,9 @@ export const RIDES: ReadonlyArray<Attraction> = [
     id: 'riesenrad',
     name: 'Riesenrad',
     detail: 'Ferris wheel',
-    high: 27,
+    high: 33,
     middle: CENTRES.riesenrad,
-    platforms: [
-      { x: CENTRES.riesenrad.x, z: CENTRES.riesenrad.z - 3, w: 9, d: 5 },
-    ],
+    platforms: [{ ...CENTRES.riesenrad, z: WHEEL_DECK_Z, w: 10, d: 4.4 }],
     ...still,
     rows: 2,
     at: riesenradAt,
@@ -597,7 +651,7 @@ export const RIDES: ReadonlyArray<Attraction> = [
       gondolaAt(0, now, into.at)
       by.setFromAxisAngle(FORWARD, gondolaSwing(0, now))
       into.turn.setFromAxisAngle(UPWARD, row ? 0 : Math.PI).premultiply(by)
-      offset(into, side ? -0.36 : 0.36, -RIESENRAD.hangs + 0.32, -0.42)
+      offset(into, side ? -0.44 : 0.44, WHEEL_SEAT_Y, -0.52)
       return into
     },
     ...desk(
@@ -606,10 +660,10 @@ export const RIDES: ReadonlyArray<Attraction> = [
     ),
     exit: beside({
       x: CENTRES.riesenrad.x,
-      z: CENTRES.riesenrad.z - 4,
+      z: WHEEL_DECK_Z,
       turn: Math.PI,
     }),
-    look: { behind: 0.45, above: 0.66, down: 0.26 },
+    look: { behind: -2.4, above: 0.5, down: 0.04, ahead: 0.52 },
     told: {
       alone: 'You could see all the way to the gate from up there.',
       both: 'It stopped for a moment at the very top. Neither of you minded.',
@@ -652,7 +706,9 @@ export const RIDES: ReadonlyArray<Attraction> = [
     detail: 'Swinging ship',
     high: 14,
     middle: CENTRES.windjammer,
-    platforms: [{ ...CENTRES.windjammer, w: 11, d: 13 }],
+    platforms: [
+      { ...CENTRES.windjammer, z: CENTRES.windjammer.z - 1, w: 11, d: 15 },
+    ],
     ...still,
     speed: (_, now) => 9 * Math.abs(windjammer(now)),
     rows: SHIP_ROWS.length,
@@ -664,9 +720,9 @@ export const RIDES: ReadonlyArray<Attraction> = [
       { rows: SHIP_ROWS.length, turn: 0 },
     ),
     exit: beside({
-      x: CENTRES.windjammer.x - 6.4,
-      z: CENTRES.windjammer.z,
-      turn: -Math.PI / 2,
+      x: CENTRES.windjammer.x,
+      z: CENTRES.windjammer.z - 9.8,
+      turn: Math.PI,
     }),
     look: { behind: 1.9, above: 1.2, down: 0.24 },
     told: {
@@ -680,7 +736,7 @@ export const RIDES: ReadonlyArray<Attraction> = [
     detail: 'Carousel',
     high: 10,
     middle: CENTRES.karussell,
-    platforms: [{ ...CENTRES.karussell, w: 14, d: 14 }],
+    platforms: [{ ...CENTRES.karussell, w: 15, d: 15 }],
     ...still,
     rows: KARUSSELL.pairs / 2,
     at: karussellAt,
@@ -691,8 +747,8 @@ export const RIDES: ReadonlyArray<Attraction> = [
       { rows: KARUSSELL.pairs / 2, turn: 0 },
     ),
     exit: beside({
-      x: CENTRES.karussell.x + 7,
-      z: CENTRES.karussell.z - 2,
+      x: CENTRES.karussell.x + 9,
+      z: CENTRES.karussell.z,
       turn: Math.PI / 2,
     }),
     look: { behind: 3, above: 0.9, down: 0.14 },
@@ -708,9 +764,10 @@ export const RIDES: ReadonlyArray<Attraction> = [
     high: 6,
     middle: PLATFORMS.heidebahnWest,
     platforms: [PLATFORMS.heidebahnWest, PLATFORMS.heidebahnEast],
-    groups: 2,
-    rows: HEIDEBAHN.rows,
-    at: (_, now) => stopped(now),
+    groups: HEIDEBAHN_TRAINS.length,
+    rows: HEIDEBAHN_ROWS,
+    platformOf: startOf,
+    at: stopped,
     speed: () => 4,
     frame: ({ group, row, side }, now, into) => {
       const { back, along } = heidebahnRow(row * 2)
@@ -719,15 +776,21 @@ export const RIDES: ReadonlyArray<Attraction> = [
       return into
     },
     spotOf: ({ group, row, side }) =>
-      heidebahnDesk[group].spotOf({ group: 0, row, side }),
+      heidebahnDesk[startOf(group)].spotOf({
+        group: Math.floor(group / STATIONS),
+        row,
+        side,
+      }),
     seatOf: (spot) => {
-      const group = heidebahnDesk.findIndex(({ seatOf }) => seatOf(spot))
-      return group < 0 ? null : { ...heidebahnDesk[group].seatOf(spot)!, group }
+      const start = heidebahnDesk.findIndex(({ seatOf }) => seatOf(spot))
+      if (start < 0) return null
+      const seat = heidebahnDesk[start].seatOf(spot)!
+      return { ...seat, group: start + seat.group * STATIONS }
     },
-    exit: ({ group, side }) => heidebahnStop(1 - group, side),
-    stepOff: ({ group, side }) => heidebahnStop(group, side),
-    goes: (group) => (group ? 'to the entrance' : 'to the big coasters'),
-    look: { behind: 2.1, above: 0.75, down: 0.1 },
+    exit: ({ group, side }) => heidebahnStop(1 - startOf(group), side),
+    stepOff: ({ group, side }) => heidebahnStop(startOf(group), side),
+    goes: (platform) => (platform ? 'to the entrance' : 'to the big coasters'),
+    look: { behind: 1.9, above: 0.62, down: 0.06 },
     told: {
       alone: 'All change, please. That was the slow way round.',
       both: 'You waved at everybody you passed. Most of them waved back.',
@@ -772,7 +835,7 @@ function heidebahnStop(group: number, side: number): Standing {
 }
 const heidebahnDesk = [PLATFORMS.heidebahnWest, PLATFORMS.heidebahnEast].map(
   (area) =>
-    desk({ x: area.x - 0.4, z: area.z + 1 }, { rows: HEIDEBAHN.rows, turn: 0 }),
+    desk({ x: area.x - 0.4, z: area.z + 1 }, { rows: HEIDEBAHN_ROWS, turn: 0 }),
 )
 
 export function shipSeat(row: number, side: 0 | 1, now: number, into: Frame) {
@@ -845,7 +908,7 @@ export function viewOf(
     .multiply(by.setFromAxisAngle(ACROSS, down + look.down))
   const top = new Vector3(0, 1, 0).applyQuaternion(turn)
   const middle = seat.side ? 0.36 : -0.36
-  const head = new Vector3(middle, HEAD_HEIGHT_M + look.above, 0)
+  const head = new Vector3(middle, HEAD_HEIGHT_M + look.above, look.ahead ?? 0)
     .applyQuaternion(turn)
     .add(at)
   return {
@@ -859,9 +922,20 @@ export function viewOf(
 
 export const waitingGroup = (ride: Attraction, now: number, here?: At) => {
   const groups = Array.from({ length: ride.groups }, (_, group) => group)
-  if (ride.platforms.length > 1 && here)
-    return ride.at(0, now).isIn ? platformNear(ride, here) : null
-  return groups.find((group) => ride.at(group, now).isIn) ?? null
+  const stops = here && ride.platformOf ? platformNear(ride, here) : null
+  return (
+    groups.find(
+      (group) =>
+        (stops === null || ride.platformOf!(group) === stops) &&
+        ride.at(group, now).isIn,
+    ) ?? null
+  )
+}
+const GATES_CLOSE_BEFORE_MS = 1_500
+export const openGroup = (ride: Attraction, now: number, here: At) => {
+  const group = waitingGroup(ride, now, here)
+  if (group === null) return null
+  return ride.at(group, now).leaves - now < GATES_CLOSE_BEFORE_MS ? null : group
 }
 export const nextIn = (ride: Attraction, now: number) =>
   Math.min(

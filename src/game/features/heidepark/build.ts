@@ -12,11 +12,11 @@ import {
 } from 'three'
 import type { BufferGeometry, Material } from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
-import { Builder, shade, tint } from '../../outdoors/builder'
+import { Builder, shade, tint } from '../../outdoors/builder.ts'
 import type { Vec } from '../../outdoors/builder'
-import { WATERS } from '../../../../convex/lib/fishing'
+import { WATERS } from '../../../../convex/lib/fishing.ts'
 import type { Water } from '../../../../convex/lib/fishing'
-import { middleOf } from '../fishing/places'
+import { middleOf } from '../fishing/places.ts'
 import {
   BOARD,
   BOOTHS,
@@ -35,17 +35,17 @@ import {
   SQUARES,
   STATION,
   STATION_POSTS,
-  TRACKS,
   seededDice,
-} from './layout'
+} from './layout.ts'
 import type { House } from './layout'
-import { kalmarTrack, nachtflugTrack } from './coasters'
-import { RIDES } from './rides'
-import { GRAIN, UP, beams, box, swept, unit } from './steel'
+import { FLAGPOLES, WOODEN_RAILS } from './solid.ts'
+import { kalmarTrack, nachtflugTrack } from './coasters.ts'
+import { RIDES } from './rides.ts'
+import { GRAIN, UP, beams, box, swept, unit } from './steel.ts'
 import type { Points } from './steel'
-import { newParts } from './parts'
+import { newParts } from './parts.ts'
 import type { Parts } from './parts'
-import { CAR, CAR_FLOOR_HEIGHT_M, ROW, frameAt, track } from './track'
+import { CAR, CAR_FLOOR_HEIGHT_M, ROW, frameAt, track } from './track.ts'
 
 const near = (points: Points): Array<readonly [number, number]> =>
   points.map(([x, z]) => [x - MIDDLE.x, z - MIDDLE.z])
@@ -209,7 +209,7 @@ function fence({ plain, brick }: Parts, from: Vec, to: Vec) {
     plain.bar(at(i / bars, 0.2), at(i / bars, 1.62), 0.025, IRON)
 }
 
-function rail({ wood }: Parts, from: Vec, to: Vec) {
+function rail(wood: Builder, from: Vec, to: Vec) {
   const long = Math.hypot(to[0] - from[0], to[2] - from[2])
   const count = Math.ceil(long / 3)
   const at = (share: number, y: number): Vec => [
@@ -259,9 +259,7 @@ function gate(parts: Parts) {
   }
   for (const [from, to] of FENCES)
     fence(parts, [x, 0, from - MIDDLE.z], [x, 0, to - MIDDLE.z])
-  for (let i = 0; i < 8; i++) {
-    const side = i % 2 ? 1 : -1
-    const [px, pz] = [x - 5 - Math.floor(i / 2) * 5, z + side * 13]
+  for (const [i, { x: px, z: pz }] of FLAGPOLES.entries()) {
     plain.pipe([px, 0, pz], [px, 7.6, pz], [0.07, 0.04], CREAM)
     const paint = tint(FLAGS[Math.floor(i / 2)])
     const wave = (share: number, y: number): Vec => [
@@ -311,17 +309,16 @@ function station(parts: Parts) {
     ridge: 'z',
   })
   plain.box([middle - 1.05, 0, z], [0.16, 0.05, d], 0, tint('#f0b429'))
-  const [north, south] = [z - d / 2, z + d / 2]
-  const edge = TRACKS.minX - MIDDLE.x
-  rail(parts, [edge, 0, TRACKS.minZ - MIDDLE.z], [edge, 0, north])
-  rail(parts, [edge, 0, south], [edge, 0, TRACKS.maxZ - MIDDLE.z])
-  for (const side of [TRACKS.minZ, TRACKS.maxZ])
-    rail(
-      parts,
-      [edge, 0, side - MIDDLE.z],
-      [TRACKS.maxX - MIDDLE.x, 0, side - MIDDLE.z],
-    )
 }
+
+const outer = ({ wood }: Parts) =>
+  WOODEN_RAILS.forEach((line) =>
+    line
+      .slice(1)
+      .forEach(([x, z], i) =>
+        rail(wood, [line[i][0], 0, line[i][1]], [x, 0, z]),
+      ),
+  )
 
 function shores({ stone }: Parts) {
   const paint = tint('#a39c90')
@@ -602,21 +599,25 @@ export function car(paint: string, isFirst: boolean) {
   return built.geometry()
 }
 
-export function build() {
-  const parts = newParts()
-  gate(parts)
-  for (const hut of HUTS) house(parts, closer(hut))
-  station(parts)
-  shores(parts)
+function board({ wood }: Parts) {
   const { x, z, turn } = closer(BOARD)
   for (const side of [-1.15, 1.15])
-    parts.wood.box(
+    wood.box(
       [x + Math.cos(turn) * side, 0, z - Math.sin(turn) * side],
       [0.14, 2.5, 0.14],
       turn,
       OAK,
       GRAIN,
     )
+}
+const huts = (parts: Parts) => {
+  for (const hut of HUTS) house(parts, closer(hut))
+}
+export const STANDING = { gate, huts, station, shores, board, outer }
+
+export function build() {
+  const parts = newParts()
+  for (const put of Object.values(STANDING)) put(parts)
   const steel = tint('#7d7772')
   const line = near(RAILWAY)
   const { left, right } = banks(line, 0.38)

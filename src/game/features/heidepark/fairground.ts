@@ -1,7 +1,7 @@
-import { Builder, shade, tint } from '../../outdoors/builder'
+import { Builder, shade, tint } from '../../outdoors/builder.ts'
 import type { Tint, Vec } from '../../outdoors/builder'
-import { CENTRES, MIDDLE, PLATFORMS } from './layout'
-import { PAINT, ball, railing, ring, striped, turned } from './parts'
+import { CENTRES, MIDDLE, PLATFORMS } from './layout.ts'
+import { PAINT, ball, railing, ring, striped, turned } from './parts.ts'
 import type { Parts } from './parts'
 import {
   FREIFALL,
@@ -11,8 +11,9 @@ import {
   RIESENRAD,
   WILDWASSER,
   WINDJAMMER,
-} from './rides'
-import { GRAIN } from './steel'
+} from './rides.ts'
+import { PLINTHS, RAILINGS, RUINS, WHEEL_AT, YARDS } from './solid.ts'
+import { GRAIN } from './steel.ts'
 
 const {
   oak,
@@ -37,6 +38,28 @@ const near = ({ x, z }: { x: number; z: number }) => [
 ]
 type Bulbs = Array<Vec>
 
+function plinth(
+  stone: Builder,
+  at: { x: number; z: number; r: number; high: number },
+  paint: Tint,
+) {
+  const [x, z] = near(at)
+  turned(
+    stone,
+    [x, 0, z],
+    [x, at.high, z],
+    [
+      [0, at.r],
+      [0.8, at.r],
+      [0.8, at.r - 0.08],
+      [1, at.r - 0.08],
+      [1, 0],
+    ],
+    paint,
+    32,
+  )
+}
+
 const around = (count: number, r: number, turn = 0) =>
   Array.from({ length: count }, (_, i) => {
     const angle = (i / count) * FULL + turn
@@ -47,7 +70,7 @@ export function freifallTower(parts: Parts, bulbs: Bulbs) {
   const { gloss, plain, stone } = parts
   const [x, z] = near(CENTRES.freifall)
   const { tower } = FREIFALL
-  ring(stone, [x, 0.02, z], true, 0, 5.2, shade(sand, 0.8), 28)
+  ring(stone, [x, 0.02, z], true, 0, 5.7, shade(sand, 0.8), 28)
   const wide = 0.98
   const corners = [
     [-1, -1],
@@ -100,16 +123,8 @@ export function freifallTower(parts: Parts, bulbs: Bulbs) {
   bulbs.push([x, top + 13.3, z])
   for (let y = 6; y < tower - 3; y += 3.6)
     for (const [px, pz] of legs) bulbs.push([px, y, pz])
-  const open = around(20, 5.6, FULL / 40).filter(({ angle }) => {
-    const away = Math.abs(((angle + Math.PI) % FULL) - Math.PI)
-    return away > 0.3
-  })
-  railing(
-    plain,
-    open.map(({ x: dx, z: dz }) => [x + dx, z + dz] as const),
-    red,
-    0.95,
-  )
+  plinth(stone, PLINTHS.freifall, shade(sand, 0.92))
+  for (const line of RAILINGS.freifall) railing(plain, line, red, 0.95)
 }
 
 export function freifallRing() {
@@ -152,21 +167,28 @@ export function freifallRing() {
 export function riesenradStand(parts: Parts, bulbs: Bulbs) {
   const { gloss, wood, plain } = parts
   const [x, z] = near(CENTRES.riesenrad)
-  const { hub, r } = RIESENRAD
+  const { hub, r, rims } = RIESENRAD
+  const FOOT = { aside: 6.6, out: 3.1 }
+  const top = rims + 0.2
   for (const side of [-1, 1]) {
     for (const way of [-1, 1]) {
       gloss.pipe(
-        [x + way * 5.2, 0, z + side * 2.4],
-        [x, hub, z + side * 1.35],
-        [0.3, 0.2],
+        [x + way * FOOT.aside, 0, z + side * FOOT.out],
+        [x, hub, z + side * top],
+        [0.34, 0.22],
         cream,
         { sides: 8 },
       )
-      gloss.box([x + way * 5.2, 0, z + side * 2.4], [1.1, 0.34, 1.1], 0, sand)
+      gloss.box(
+        [x + way * FOOT.aside, 0, z + side * FOOT.out],
+        [1.2, 0.34, 1.2],
+        0,
+        sand,
+      )
     }
-    for (const y of [4, 8.2]) {
-      const half = 5.2 * (1 - y / hub)
-      const out = 2.4 - (1.05 * y) / hub
+    for (const y of [5, 10]) {
+      const half = FOOT.aside * (1 - y / hub)
+      const out = FOOT.out - ((FOOT.out - top) * y) / hub
       gloss.bar(
         [x - half, y, z + side * out],
         [x + half, y, z + side * out],
@@ -176,53 +198,40 @@ export function riesenradStand(parts: Parts, bulbs: Bulbs) {
     }
     turned(
       gloss,
-      [x, hub, z + side * 1.1],
-      [x, hub, z + side * 1.75],
+      [x, hub, z + side * (rims - 0.05)],
+      [x, hub, z + side * (rims + 0.6)],
       [
-        [0, 1.15],
-        [0.4, 1.1],
-        [0.8, 0.6],
+        [0, 1.3],
+        [0.4, 1.25],
+        [0.8, 0.7],
         [1, 0],
       ],
       gold,
       14,
     )
   }
-  const front = z - 3.4
-  wood.box([x, 0, front], [9.4, 0.12, 3.6], 0, shade(pale, 0.8), GRAIN)
-  railing(
-    plain,
-    [
-      [x - 1.4, front - 1.8],
-      [x - 4.7, front - 1.8],
-      [x - 4.7, front + 1.8],
-    ],
-    teal,
-    0.95,
+  const { deep, deck, deckWide } = YARDS.riesenrad
+  wood.box(
+    [x, 0, z - deep - deck / 2],
+    [deckWide * 2, 0.12, deck],
+    0,
+    shade(pale, 0.8),
+    GRAIN,
   )
-  railing(
-    plain,
-    [
-      [x + 1.4, front - 1.8],
-      [x + 4.7, front - 1.8],
-      [x + 4.7, front + 1.8],
-    ],
-    teal,
-    0.95,
-  )
+  for (const line of RAILINGS.riesenrad) railing(plain, line, teal, 0.95)
   bulbs.push([x, hub + r + 1.6, z])
 }
 
 export function riesenradWheel(bulbs: Bulbs) {
   const built = new Builder()
-  const { r, count } = RIESENRAD
+  const { r, count, rims } = RIESENRAD
   const spokes = around(count, r)
   const flip = (angle: number, out: number, z: number): Vec => [
     Math.sin(angle) * out,
     -Math.cos(angle) * out,
     z,
   ]
-  for (const z of [-1.15, 1.15]) {
+  for (const z of [-rims, rims]) {
     for (let i = 0; i < count * 3; i++) {
       const [a, b] = [i, i + 1].map((n) => (n / (count * 3)) * FULL)
       built.pipe(flip(a, r, z), flip(b, r, z), 0.13, red)
@@ -243,11 +252,11 @@ export function riesenradWheel(bulbs: Bulbs) {
     })
   }
   for (const { angle } of spokes)
-    built.pipe(flip(angle, r, -1.15), flip(angle, r, 1.15), 0.09, steel)
+    built.pipe(flip(angle, r, -rims), flip(angle, r, rims), 0.09, steel)
   turned(
     built,
-    [0, 0, -1.5],
-    [0, 0, 1.5],
+    [0, 0, -rims - 0.3],
+    [0, 0, rims + 0.3],
     [
       [0, 0.7],
       [0.2, 0.55],
@@ -264,7 +273,8 @@ const GONDOLAS = ['#b03a30', '#d9a441', '#2b7f84', '#7a3f73']
 export function gondola(index: number) {
   const built = new Builder()
   const paint = tint(GONDOLAS[index % GONDOLAS.length])
-  const y = -RIESENRAD.hangs
+  const { size, rims } = RIESENRAD
+  const y = -RIESENRAD.hangs / size
   turned(
     built,
     [0, y, 0],
@@ -293,8 +303,8 @@ export function gondola(index: number) {
   ring(built, [0, y + 0.3, 0], true, 0, 0.86, shade(oak, 1.1), 14)
   for (const side of [-1, 1])
     built.box([0, y + 0.3, side * 0.62], [1.2, 0.1, 0.34], 0, pale)
-  for (const { x, z } of around(4, 0.94, Math.PI / 4))
-    built.pipe([x, y + 0.9, z], [x * 0.96, -0.1, z * 0.96], 0.035, cream)
+  for (const x of [-1, 1])
+    built.pipe([x, y + 0.9, 0], [x * 0.96, -0.1, 0], 0.035, cream)
   striped(
     built,
     [0, -0.12, 0],
@@ -306,31 +316,33 @@ export function gondola(index: number) {
     [paint, cream],
     { sides: 16 },
   )
-  built.pipe([0, 0, -1.2], [0, 0, 1.2], 0.06, steel)
-  return built.geometry()
+  built.pipe([0, 0, -rims / size], [0, 0, rims / size], 0.06, steel)
+  return built.geometry().scale(size, size, size)
 }
 
 export function kettenfliegerBase(parts: Parts) {
-  const { stone, plain, wood } = parts
+  const { stone, plain } = parts
   const [x, z] = near(CENTRES.kettenflieger)
-  ring(stone, [x, 0.02, z], true, 0, 7.4, shade(sand, 0.95), 32)
-  turned(
-    stone,
-    [x, 0, z],
-    [x, 1.1, z],
-    [
-      [0, 2],
-      [0.45, 2],
-      [0.45, 1.55],
-      [1, 1.5],
-      [1, 0],
-    ],
-    sand,
-    12,
-  )
-  const ruins = around(9, 9.3, 0.5)
-  ruins.forEach(({ x: dx, z: dz, angle }, i) => {
-    if (Math.abs(angle - Math.PI) < 0.42) return
+  ring(stone, [x, 0.02, z], true, 0, 8.6, shade(sand, 0.95), 32)
+  plinth(stone, PLINTHS.kettenflieger, shade(sand, 0.9))
+  for (const [i, r] of [1.9, 1.55].entries()) {
+    const y = PLINTHS.kettenflieger.high + i * 0.32
+    turned(
+      stone,
+      [x, y, z],
+      [x, y + 0.32, z],
+      [
+        [0, r],
+        [1, r],
+        [1, 0],
+      ],
+      shade(sand, 1 - i * 0.08),
+      24,
+    )
+  }
+  RUINS.forEach((one, i) => {
+    const [dx, dz] = [one.x - x, one.z - z]
+    const angle = Math.atan2(dx, dz)
     const high = [2.8, 1.2, 3.4, 0.8, 2.1, 3, 1.5, 3.2, 2.4][i]
     stone.box([x + dx, 0, z + dz], [0.9, 0.3, 0.9], angle, shade(sand, 0.85))
     stone.pipe(
@@ -346,19 +358,8 @@ export function kettenfliegerBase(parts: Parts) {
       stone.box([x + dx, high, z + dz], [0.86, 0.26, 0.86], angle, sand)
     else ring(stone, [x + dx, high, z + dz], true, 0, 0.32, shade(sand, 0.8), 9)
   })
-  const fence = around(28, 8.4, FULL / 56).filter(
-    ({ angle }) => Math.abs(angle - Math.PI) > 0.22,
-  )
-  const cut = fence.findIndex(({ angle }) => angle > Math.PI)
-  const line = [...fence.slice(cut), ...fence.slice(0, cut)]
-  railing(
-    plain,
-    line.map(({ x: dx, z: dz }) => [x + dx, z + dz] as const),
-    shade(teal, 0.9),
-    0.9,
-  )
-  for (const side of [-1, 1])
-    wood.box([x + side * 1.4, 0, z - 8.9], [0.22, 3.1, 0.22], 0, oak, GRAIN)
+  for (const line of RAILINGS.kettenflieger)
+    railing(plain, line, shade(teal, 0.9), 0.95)
 }
 
 export function kettenfliegerPole() {
@@ -501,28 +502,15 @@ export function windjammerStand(parts: Parts, bulbs: Bulbs) {
       )
   }
   gloss.pipe([x - 2.2, hub, z], [x + 2.2, hub, z], 0.24, gold, { sides: 10 })
-  for (const side of [-1, 1])
-    railing(
-      plain,
-      [
-        [x + side * 3, z + 6.6],
-        [x + side * 5.6, z + 6.6],
-        [x + side * 5.6, z + 1.6],
-      ],
-      gold,
-      0.95,
-    )
-  railing(
-    plain,
-    [
-      [x - 5.6, z - 1.6],
-      [x - 5.6, z - 6.6],
-      [x + 5.6, z - 6.6],
-      [x + 5.6, z - 1.6],
-    ],
-    gold,
-    0.95,
+  const { wide, front, rope } = YARDS.windjammer
+  wood.box(
+    [x, 0, z + (front + rope) / 2],
+    [wide * 2, 0.1, rope - front],
+    0,
+    shade(pale, 0.8),
+    GRAIN,
   )
+  for (const line of RAILINGS.windjammer) railing(plain, line, gold, 0.95)
 }
 
 export function ship() {
@@ -619,19 +607,8 @@ export function ship() {
 export function karussellBase(parts: Parts) {
   const { stone, plain } = parts
   const [x, z] = near(CENTRES.karussell)
-  ring(stone, [x, 0.015, z], true, 0, 6.9, shade(sand, 0.9), 32)
-  const fence = around(24, 6.6, FULL / 48).filter(
-    ({ angle }) => Math.abs(angle - Math.PI / 2) > 0.2,
-  )
-  const cut = fence.findIndex(({ angle }) => angle > Math.PI / 2)
-  railing(
-    plain,
-    [...fence.slice(cut), ...fence.slice(0, cut)].map(
-      ({ x: dx, z: dz }) => [x + dx, z + dz] as const,
-    ),
-    red,
-    0.85,
-  )
+  ring(stone, [x, 0.015, z], true, 0, 7.6, shade(sand, 0.9), 32)
+  for (const line of RAILINGS.karussell) railing(plain, line, red, 0.9)
 }
 
 export function karussellDeck(bulbs: Bulbs) {
@@ -886,7 +863,7 @@ export function wagon(index: number) {
     built.box([x, 0.56, 0], [0.07, 0.5, long], 0, paint)
     built.box([x, 1.04, 0], [0.1, 0.06, long], 0, cream)
     for (const z of [-2.35, -0.8, 0.75, 2.35])
-      built.box([x, 1.04, z], [0.08, 1.22, 0.08], 0, cream)
+      built.box([x, 1.04, z], [0.08, 1.72, 0.08], 0, cream)
     for (const z of [-1.6, 1.6]) wheel(built, x * 0.8, 0.26, z, 0.26, iron)
   }
   for (const z of [-long / 2, long / 2])
@@ -901,10 +878,10 @@ export function wagon(index: number) {
     const [a, b] = [i / ribs, (i + 1) / ribs].map((n) => n * long - long / 2)
     const at = (z: number, side: number, up: number): Vec => [side, up, z]
     const roof = [
-      [-0.98, 2.2],
-      [-0.55, 2.42],
-      [0.55, 2.42],
-      [0.98, 2.2],
+      [-0.98, 2.7],
+      [-0.55, 2.92],
+      [0.55, 2.92],
+      [0.98, 2.7],
     ] as const
     for (let n = 1; n < roof.length; n++) {
       const [[x0, y0], [x1, y1]] = [roof[n - 1], roof[n]]
@@ -1016,7 +993,7 @@ export function wildwasserDock(parts: Parts, bulbs: Bulbs) {
       shade(oak, 0.8),
     )
   }
-  const wheelAt: Vec = [x - 9.5, 2.1, z - 4.2]
+  const wheelAt: Vec = [WHEEL_AT.x, WHEEL_AT.y, WHEEL_AT.z]
   for (const aside of [-0.5, 0.5])
     for (let i = 0; i < 12; i++) {
       const [a, b] = [i, i + 1].map((n) => (n / 12) * FULL)

@@ -1,4 +1,4 @@
-import { Builder, shade, tint } from '../../outdoors/builder'
+import { Builder, shade, tint } from '../../outdoors/builder.ts'
 import type { Tint, Vec } from '../../outdoors/builder'
 
 export type Parts = Record<
