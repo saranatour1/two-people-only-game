@@ -202,7 +202,7 @@ const sayYes = mutation({
       : Infinity
     if (spot?.place !== 'town' || away > rules.REGISTRY_REACH)
       throw new ConvexError('Come up to the door.')
-    await requireOpen(ctx, household, 'office')
+    requireOpen('office')
     if (household.wallet < rules.REGISTRY_FEE)
       throw new ConvexError(
         `The certificate costs €${rules.REGISTRY_FEE}. Love is free.`,

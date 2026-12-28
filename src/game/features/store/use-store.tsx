@@ -1,7 +1,6 @@
 import { useMutation } from 'convex/react'
 import { lazy, useEffect, useState } from 'react'
 import { api } from '~/lib/api'
-import { timeAtHome } from '../../clock'
 import { TREATS } from '../../../../convex/lib/catalog'
 import { closedNow } from '../../../../convex/lib/hours'
 import { wareName, wareOf } from '../../../../convex/lib/store'
@@ -42,7 +41,7 @@ export function useStore(game: FeatureGame | null): Additions | null {
   )
   const enter = useMutation(api.store.enter)
   const [view, setView] = useState<View>({ kind: 'basket' })
-  const closed = closedNow('market', timeAtHome(useNow()))
+  const closed = closedNow('market', useNow())
 
   const { place, carrying } = game ?? {}
   useEffect(() => {

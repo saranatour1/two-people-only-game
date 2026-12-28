@@ -1,7 +1,6 @@
 import { components, internal } from '../_generated/api'
 import type { Id } from '../_generated/dataModel'
 import type { MutationCtx, QueryCtx } from '../_generated/server'
-import { setTempo } from '../model/clock'
 import { RANKING_WRITE_QUEUE, wastedRanking } from '../model/stats'
 import { FLATS_PER_BUILDING } from './catalog'
 import { endSearch, keepApart } from './flatmates'
@@ -204,16 +203,12 @@ export async function moveOut(
     ...(await freshJoinCode(ctx)),
     ...(!lit &&
       household.clock && {
-        clock: {
-          ...household.clock,
-          pausedAt: household.clock.pausedAt ?? Date.now(),
-        },
+        clock: { pausedAt: household.clock.pausedAt ?? Date.now() },
       }),
     players,
     petAt: petPlaceWithout(household.petAt, user._id),
   })
   await patchRoom(ctx, household._id, { lit })
-  await setTempo(ctx, household._id)
   await logEvent(
     ctx,
     household._id,

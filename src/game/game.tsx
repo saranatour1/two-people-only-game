@@ -42,7 +42,7 @@ import { surname } from './surname'
 import { complaints, staysInHandsOutside, parcelsOf, useSpots } from './spots'
 import type { Seat } from './world/seats'
 import type { House, Me } from './types'
-import { serverNow, timeAtHome } from './clock'
+import { serverNow } from './clock'
 import { useAction } from './use-action'
 import { useCurrent, useMemory } from './use-current'
 import { prizeOf } from './goals'
@@ -780,7 +780,7 @@ export function Game() {
         Icon: PawIcon,
         leads: true,
       })
-    if (home.house.wallet < SHORT_OF_MONEY && !noWork(timeAtHome(now)))
+    if (home.house.wallet < SHORT_OF_MONEY && !noWork(now))
       icons.push({
         label: 'Earn some money',
         detail: 'Pick a job on the map.',

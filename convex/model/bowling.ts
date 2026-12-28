@@ -41,7 +41,7 @@ const start = mutation({
   args: {},
   handler: async (ctx) => {
     const { user, household, name } = await requireInside(ctx)
-    await requireOpen(ctx, household, 'bowling')
+    requireOpen('bowling')
     const now = Date.now()
     const partner = (await residentsOf(ctx, household._id)).find(
       (one) =>

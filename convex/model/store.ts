@@ -26,7 +26,7 @@ const enter = mutation({
   args: {},
   handler: async (ctx) => {
     const { user, household } = await requireHome(ctx, 'store')
-    await requireOpen(ctx, household, 'market')
+    requireOpen('market')
     if (!household.store?.basket?.length) return null
     const others = await residentsOf(ctx, household._id)
     const kept = others.some(
@@ -42,7 +42,7 @@ const take = mutation({
   args: { itemId: v.string() },
   handler: async (ctx, { itemId }) => {
     const { household } = await requireHome(ctx, 'store')
-    await requireOpen(ctx, household, 'market')
+    requireOpen('market')
     if (!wareOf(itemId)) throw new ConvexError('The shop does not sell that.')
     const basket = household.store?.basket ?? []
     if (basket.length >= MAX_BASKET)

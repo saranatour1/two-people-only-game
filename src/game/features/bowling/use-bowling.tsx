@@ -2,7 +2,6 @@ import { useMutation } from 'convex/react'
 import { lazy, useMemo, useState } from 'react'
 import { api } from '~/lib/api'
 import { formatMoney } from '~/lib/format'
-import { timeAtHome } from '../../clock'
 import * as rules from '../../../../convex/lib/bowling'
 import { closedNow, opensAgain } from '../../../../convex/lib/hours'
 import { useTouch } from '../../touch'
@@ -68,14 +67,14 @@ export function useBowling(game: FeatureGame | null): Additions | null {
   if (!game || !state) return null
   const { me, partner, place, outfit, run, go } = game
   const isFree = game.doing.state === 'free'
-  const closed = closedNow('bowling', timeAtHome(now))
+  const closed = closedNow('bowling', now)
 
   const pins = [
     {
       id: 'bowling',
       name: rules.ALLEY_NAME,
       detail: 'Bowling',
-      opens: opensAgain('bowling', timeAtHome(now)),
+      opens: opensAgain('bowling', now),
       Icon: PinsIcon,
       x: OUTSIDE.x,
       z: OUTSIDE.z,

@@ -9,7 +9,6 @@ import {
   boxesOf,
   needLevel,
 } from '../../../convex/lib/catalog'
-import { timeAtHome } from '../clock'
 import { isSunday } from '../../../convex/lib/hours'
 import { receiptText } from '../../../convex/lib/store'
 import { WISHES_A_DAY } from '../../../convex/lib/favourite'
@@ -141,7 +140,7 @@ export function Hud({
               </p>
               <p
                 title={
-                  isSunday(timeAtHome(now))
+                  isSunday(now)
                     ? 'Time in the game. On Sundays everything is closed.'
                     : 'Time in the game'
                 }
@@ -149,8 +148,7 @@ export function Hud({
               >
                 <ClockIcon className="size-5.5" />
                 <span className="sr-only">Time in the game</span>
-                {formatGameDay(timeAtHome(now))}{' '}
-                {formatGameTime(timeAtHome(now))}
+                {formatGameDay(now)} {formatGameTime(now)}
               </p>
               {meter && (
                 <p

@@ -47,7 +47,7 @@ const enter = mutation({
   args: {},
   handler: async (ctx) => {
     const { user, household, name } = await requireHome(ctx, 'museum')
-    await requireOpen(ctx, household, 'museum')
+    requireOpen('museum')
     const now = Date.now()
     if (rules.hasCard(household.museum, now)) return null
     requireMoney(household, rules.CARD_PRICE)

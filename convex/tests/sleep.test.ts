@@ -24,8 +24,6 @@ import {
   roomOn,
   isNear,
   isTired,
-  lastSleepLasted,
-  skippedAsleep,
   worth,
 } from '../lib/sleep.ts'
 
@@ -45,15 +43,15 @@ test('energy lasts sixteen hours in the game and never drops below nothing', () 
   assert.equal(energyLevel(energy, null, now - HOUR), 100)
 })
 
-test('ten minutes asleep are enough, from however little was left', () => {
+test('a minute asleep is enough, from however little was left', () => {
   const energy = { level: 100, at: now }
   const bed = now + 8 * GAME_HOUR
   assert.equal(energyLevel(energy, bed, bed), 50)
-  assert.equal(energyLevel(energy, bed, bed + 2 * MINUTE), 70)
-  assert.equal(energyLevel(energy, bed, bed + 10 * MINUTE), 100)
+  assert.equal(energyLevel(energy, bed, bed + 12_000), 70)
+  assert.equal(energyLevel(energy, bed, bed + MINUTE), 100)
   const late = now + 72 * HOUR
-  assert.equal(energyLevel(energy, late, late + 5 * MINUTE), 50)
-  assert.equal(energyLevel(energy, late, late + 10 * MINUTE), 100)
+  assert.equal(energyLevel(energy, late, late + 30_000), 50)
+  assert.equal(energyLevel(energy, late, late + MINUTE), 100)
 })
 
 test('tired starts at a quarter', () => {
@@ -172,27 +170,4 @@ test('every place in town is a different one, and near means a few steps', () =>
   assert.equal(new Set(places.map((one) => JSON.stringify(one))).size, 43)
   assert.ok(isNear({ x: 0, z: 0 }, { x: 5, z: 4 }))
   assert.ok(!isNear({ x: 0, z: 0 }, { x: 6, z: 6 }))
-})
-
-test('a sleep that ran fast counts in days, and rests faster too', () => {
-  const clock = { racesSince: now + MINUTE }
-  const until = now + 10 * MINUTE
-  const skippedMs = skippedAsleep({}, now, clock, until)
-  const slept = { from: now, to: until }
-  assert.equal(lastSleepLasted({ slept, skippedMs }), 3 * GAME_DAY + MINUTE)
-  assert.equal(skippedAsleep({ skippedMs }, now, {}, until + HOUR), skippedMs)
-  assert.equal(skippedAsleep({ skippedMs }, null, clock, until), 0)
-
-  const empty = { level: 0, at: now }
-  const halfMinute = skippedAsleep({}, now, { racesSince: now }, now + 30_000)
-  assert.equal(energyLevel(empty, now, now + 30_000), 5)
-  assert.equal(energyLevel(empty, now, now + 30_000, halfMinute), 50)
-})
-
-test('a full rest takes a minute, and a night of eight hours', () => {
-  const until = now + MINUTE
-  const skippedMs = skippedAsleep({}, now, { racesSince: now }, until)
-  const slept = { from: now, to: until }
-  assert.equal(energyLevel({ level: 0, at: now }, now, until, skippedMs), 100)
-  assert.equal(lastSleepLasted({ slept, skippedMs }), 8 * GAME_HOUR)
 })

@@ -3,7 +3,6 @@ import { useMutation } from 'convex/react'
 import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { api } from '~/lib/api'
-import { timeAtHome } from '../clock'
 import { SHIFTS } from '../../../convex/lib/catalog'
 import type { ShiftId } from '../../../convex/lib/catalog'
 import { jobStarts, opensAgain } from '../../../convex/lib/hours'
@@ -291,9 +290,7 @@ export function TownMap({
           id,
           name,
           detail:
-            id === 'station'
-              ? undefined
-              : (opensAgain(id, timeAtHome(now)) ?? undefined),
+            id === 'station' ? undefined : (opensAgain(id, now) ?? undefined),
           Icon: SIGHT_ICONS[id],
           at: [x, y, z] as const,
           stand: [stand.x, stand.z] as const,
@@ -309,13 +306,13 @@ export function TownMap({
         id,
         name,
         detail:
-          jobStarts(id, timeAtHome(now)) ??
+          jobStarts(id, now) ??
           `${formatMinutes(durationMs)}, ${formatMoney(payOf(pay))}`,
         Icon: WorkIcon,
         at: [JOBS[id].x, JOBS[id].y, JOBS[id].z],
         stand: [JOBS[id].x, JOBS[id].z],
         go: () =>
-          jobStarts(id, timeAtHome(now))
+          jobStarts(id, now)
             ? void run(() => startShift({ shiftId: id }))
             : setGoingTo(id),
       })),

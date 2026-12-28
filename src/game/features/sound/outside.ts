@@ -1,6 +1,6 @@
 import type { WindowIs } from '../../../../convex/lib/air'
 import { hourAt } from '../../../../convex/lib/clock'
-import { serverNow, timeAtHome } from '../../clock'
+import { serverNow } from '../../clock'
 import type { Place } from '../../world/levels'
 import { walker } from '../../world/walker'
 import { weatherAt } from '../../../../convex/lib/weather'
@@ -53,7 +53,7 @@ function build(audio: AudioContext) {
     rubs: CRICKETS.map(() => 0),
     gust: { until: 0, much: 1 },
     ticks: 0,
-    hour: hourAt(timeAtHome(serverNow())),
+    hour: hourAt(serverNow()),
   }
 }
 
@@ -88,7 +88,7 @@ export function listen(place: Place, window: WindowIs) {
     0.5,
   )
 
-  const hour = hourAt(timeAtHome(serverNow()))
+  const hour = hourAt(serverNow())
   const strokes = strokesBetween(around.hour, hour)
   around.hour = hour
   if (document.hidden || through === 0) return

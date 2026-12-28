@@ -1,7 +1,6 @@
 import { useMutation } from 'convex/react'
 import { Suspense, lazy, useEffect, useRef, useState } from 'react'
 import { api } from '~/lib/api'
-import { timeAtHome } from '../../clock'
 import { isHere } from '../../../../convex/lib/arrivals'
 import {
   ERRAND_PLACES,
@@ -596,7 +595,7 @@ const usePeople: NonNullable<Feature['use']> = (game) => {
     )
   }
 
-  const eggs = eggsOut(town.eggs, hourAt(timeAtHome(now))).filter(
+  const eggs = eggsOut(town.eggs, hourAt(now)).filter(
     ({ id }) => id !== 'gnome' || !gnomeLeft.current,
   )
   const spots: Array<Spot> = eggs

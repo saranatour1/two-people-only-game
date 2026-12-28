@@ -29,7 +29,7 @@ import type {
 } from '../../../../convex/lib/fishing'
 import { isOpenAt } from '../../../../convex/lib/hours'
 import { isFull } from '../../spots'
-import { serverNow, timeAtHome } from '../../clock'
+import { serverNow } from '../../clock'
 import { FishIcon } from '../../ui/icons'
 import { useHome } from '../../use-home'
 import { useAction } from '../../use-action'
@@ -323,12 +323,7 @@ export function useFishing(game: FeatureGame | null): Additions | null {
       })
     })
 
-  if (
-    isFree &&
-    place === 'town' &&
-    !game.seat &&
-    isOpenAt('pub', timeAtHome(now))
-  ) {
+  if (isFree && place === 'town' && !game.seat && isOpenAt('pub', now)) {
     const fish = bucket.flatMap(({ kind, cm }) =>
       isCatch(kind) ? [{ kind, cm }] : [],
     )

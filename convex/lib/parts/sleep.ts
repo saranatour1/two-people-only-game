@@ -29,9 +29,6 @@ export const sleep = definePart<Infer<typeof home>, typeof rows>({
       lastSleep: everyone.flatMap(({ userId, slept }) =>
         slept ? { userId, startedAt: slept.from, endsAt: slept.to } : [],
       ),
-      skippedTime: everyone.flatMap(({ userId, skippedMs }) =>
-        skippedMs === undefined ? [] : { userId, skippedMs },
-      ),
       gifts: withoutEmpty(
         everyone.map(({ userId, found, pile }) => ({
           userId,
@@ -63,7 +60,6 @@ export const sleep = definePart<Infer<typeof home>, typeof rows>({
   fromRows: ({
     energy,
     lastSleep,
-    skippedTime,
     gifts: sleepGifts,
     habit: sleepHabit,
     sleepwalk,
@@ -74,15 +70,7 @@ export const sleep = definePart<Infer<typeof home>, typeof rows>({
     bedsideGnomes: [gnomes],
   }) => ({
     players: forEachUser(
-      [
-        energy,
-        lastSleep,
-        skippedTime,
-        sleepGifts,
-        sleepHabit,
-        sleepwalk,
-        bottleBag,
-      ],
+      [energy, lastSleep, sleepGifts, sleepHabit, sleepwalk, bottleBag],
       (isTheirs) => {
         const left = energy.find(isTheirs)
         const slept = lastSleep.find(isTheirs)
@@ -95,7 +83,6 @@ export const sleep = definePart<Infer<typeof home>, typeof rows>({
           found: gifts?.foundNumbers,
           pile: gifts?.giftNames,
           slept: slept && { from: slept.startedAt, to: slept.endsAt },
-          skippedMs: skippedTime.find(isTheirs)?.skippedMs,
           habits:
             habits.length === 0
               ? undefined

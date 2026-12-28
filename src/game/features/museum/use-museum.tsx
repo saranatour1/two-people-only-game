@@ -5,7 +5,7 @@ import { closedNow } from '../../../../convex/lib/hours'
 import { defaultLook } from '../../../../convex/lib/look'
 import * as rules from '../../../../convex/lib/museum'
 import { formatMoney } from '~/lib/format'
-import { serverNow, timeAtHome } from '../../clock'
+import { serverNow } from '../../clock'
 import { OneField } from '../../ui/entry'
 import { useAction } from '../../use-action'
 import { useNow } from '../../use-now'
@@ -148,7 +148,7 @@ export function useMuseum(game: FeatureGame | null): Additions | null {
   const isFree = game.doing.state === 'free'
 
   if (place === 'town') {
-    const closed = closedNow('museum', timeAtHome(now))
+    const closed = closedNow('museum', now)
     return {
       scenes: { town: <Town /> },
       spots: isFree

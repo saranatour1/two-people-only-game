@@ -1,7 +1,6 @@
 import { useMutation } from 'convex/react'
 import { lazy, useEffect, useRef, useState } from 'react'
 import { api } from '~/lib/api'
-import { timeAtHome } from '../../clock'
 import { SHOPS, msUntilHungry, isWarm } from '../../../../convex/lib/doner'
 import type { ShopId } from '../../../../convex/lib/doner'
 import { closedNow, opensAgain } from '../../../../convex/lib/hours'
@@ -67,7 +66,7 @@ export function useDoner(game: FeatureGame | null): Additions | null {
   const theirs = partner && state.players?.[partner.id]
   const free = game.doing.state === 'free' && !eating
   const full = msUntilHungry(eater?.ate, now)
-  const closed = closedNow('doner', timeAtHome(now))
+  const closed = closedNow('doner', now)
 
   const eatIt = async () => {
     if (!bread || eating) return
@@ -162,7 +161,7 @@ export function useDoner(game: FeatureGame | null): Additions | null {
       id: `doner-${id}`,
       name,
       detail: 'Döner',
-      opens: opensAgain('doner', timeAtHome(now)),
+      opens: opensAgain('doner', now),
       Icon: FoodIcon,
       x,
       z,

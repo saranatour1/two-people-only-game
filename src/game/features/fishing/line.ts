@@ -14,7 +14,6 @@ import type {
   TackleId,
   Water,
 } from '../../../../convex/lib/fishing.ts'
-import { timeAtHome } from '../../clock.ts'
 import { seasonAt } from '../../../../convex/lib/weather.ts'
 
 export type Phase =
@@ -129,10 +128,7 @@ export function press(line: Line): void {
   }
 }
 
-export type Throw = Omit<Cast, 'power' | 'at' | 'homeTime'> & {
-  place: Water
-  now: number
-}
+export type Throw = Omit<Cast, 'power' | 'at'> & { place: Water; now: number }
 
 export function release(
   line: Line,
@@ -154,7 +150,7 @@ export function release(
     boilies: line.tackle.includes('boilies'),
   }
   line.cast = cast
-  line.caught = catchOf({ ...cast, homeTime: timeAtHome(cast.at) })
+  line.caught = catchOf(cast)
   const { season, sky } = outsideAt(cast.at)
   line.bites =
     (BITE_AFTER_S.least +

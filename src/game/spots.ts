@@ -1,5 +1,4 @@
 import { useMutation } from 'convex/react'
-import { timeAtHome } from './clock'
 import { featureItem } from './features'
 import { PIECE } from './features/trash/use-trash'
 import { usePay } from './features/family/use-pay'
@@ -213,7 +212,7 @@ export function useSpots(hands: Hands): Array<Spot> {
         run: () => go('stairs', inFrontDoor(hands.outfit)),
       },
       ...SHIFTS.map((job): Spot => {
-        const closed = jobClosed(job.id, timeAtHome(now))
+        const closed = jobClosed(job.id, now)
         return {
           id: `job-${job.id}`,
           x: JOBS[job.id].x,
@@ -301,7 +300,7 @@ export function useSpots(hands: Hands): Array<Spot> {
         ...SHARED_PLACES.trash,
         label: isBoxThere
           ? 'Take box'
-          : `No box until ${timeAt(timeAtHome(trash?.boxFrom ?? 0))}`,
+          : `No box until ${timeAt(trash?.boxFrom ?? 0)}`,
         off: !isBoxThere,
         run: pickUp(() => takeBoxFromTrash()),
       })

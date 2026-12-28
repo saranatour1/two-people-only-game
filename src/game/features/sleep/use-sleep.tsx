@@ -16,9 +16,7 @@ import {
   findsFor,
   isNear,
   isTired,
-  lastSleepLasted,
   roomOn,
-  skippedAsleep,
   worth,
 } from '../../../../convex/lib/sleep'
 import { isHere } from '../../../../convex/lib/arrivals'
@@ -67,7 +65,6 @@ export function useSleep(game: FeatureGame | null): Additions | null {
   const pickUp = useMutation(api.sleep.pickUp)
   const openPile = useMutation(api.sleep.openPile)
   const times = useHome('players', home)
-  const clock = useHome('clock', home)
 
   const asleep = game?.doing.state === 'asleep'
   const [view, setView] = useState<'morning' | 'tired'>('morning')
@@ -100,7 +97,8 @@ export function useSleep(game: FeatureGame | null): Additions | null {
   const worthTelling = useRef(false)
   worthTelling.current = Boolean(mine?.pile?.length || meanwhile?.length)
   const lastSleep = useRef('')
-  lastSleep.current = `You slept for ${formatGameLength(lastSleepLasted(mine || {}))}.`
+  const { from = 0, to = 0 } = (mine && mine.slept) || {}
+  lastSleep.current = `You slept for ${formatGameLength(to - from)}.`
   useEffect(() => {
     const woke = wasAsleep.current && !asleep
     wasAsleep.current = asleep
@@ -141,8 +139,7 @@ export function useSleep(game: FeatureGame | null): Additions | null {
   const timesOf = (id: string | undefined) =>
     times?.find(({ _id }) => _id === id)
   const asleepSince = timesOf(game.me._id)?.asleepSince
-  const skippedMs = skippedAsleep(mine, asleepSince, clock, now)
-  const energy = energyLevel(mine?.energy, asleepSince, now, skippedMs)
+  const energy = energyLevel(mine?.energy, asleepSince, now)
   const free = game.doing.state === 'free'
   const pile = mine?.pile ?? []
   const theirs = partner && state.players[partner.id]
@@ -362,7 +359,7 @@ export function useSleep(game: FeatureGame | null): Additions | null {
     notice: said,
     sheet: !game.isOpen ? null : asleep ? (
       <Asleep
-        lasted={now - (asleepSince ?? now) + skippedMs}
+        lasted={now - (asleepSince ?? now)}
         energy={energy}
         pile={pile}
         lines={meanwhile ?? []}

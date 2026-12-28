@@ -1,7 +1,6 @@
 import { useMutation } from 'convex/react'
 import { lazy, useEffect, useState } from 'react'
 import { api } from '~/lib/api'
-import { timeAtHome } from '../../clock'
 import { closedNow, opensAgain } from '../../../../convex/lib/hours'
 import { CLERK_SAYS, waitingIn } from '../../../../convex/lib/post'
 import { receiptText } from '../../../../convex/lib/store'
@@ -23,7 +22,7 @@ export function usePost(game: FeatureGame | null): Additions | null {
   const state = useHome('post', game ? { householdId: game.house._id } : 'skip')
   const collect = useMutation(api.post.collect)
   const now = useNow()
-  const closed = closedNow('post', timeAtHome(now))
+  const closed = closedNow('post', now)
   const [read, setRead] = useState<number | null>(null)
   const [told, setTold] = useState<string | null>(null)
   useEffect(() => {
@@ -53,7 +52,7 @@ export function usePost(game: FeatureGame | null): Additions | null {
         id: 'post',
         name: 'Post office',
         detail: waiting && 'Has your parcel',
-        opens: opensAgain('post', timeAtHome(now)),
+        opens: opensAgain('post', now),
         Icon: BoxIcon,
         x: ARRIVAL.x,
         z: ARRIVAL.z,
@@ -99,7 +98,7 @@ export function usePost(game: FeatureGame | null): Additions | null {
         ? {
             label: 'Fetch your parcel',
             detail: closed
-              ? `Post office. ${opensAgain('post', timeAtHome(now))}.`
+              ? `Post office. ${opensAgain('post', now)}.`
               : `${name}, at the post office.`,
             Icon: BoxIcon,
             run: showMap,

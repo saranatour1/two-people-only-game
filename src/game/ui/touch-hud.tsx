@@ -8,7 +8,6 @@ import {
   boxesOf,
   needLevel,
 } from '../../../convex/lib/catalog'
-import { timeAtHome } from '../clock'
 import type { FeatureIcon, Icon } from '../features/feature'
 import { useNow } from '../use-now'
 import { Bar } from './bar'
@@ -98,10 +97,8 @@ export function TouchHud({
             </Fact>
             <p>
               <span className="sr-only">Time in the game</span>
-              <span className="max-[22rem]:sr-only">
-                {formatGameDay(timeAtHome(now))}{' '}
-              </span>
-              {formatGameTime(timeAtHome(now))}
+              <span className="max-[22rem]:sr-only">{formatGameDay(now)} </span>
+              {formatGameTime(now)}
             </p>
           </div>
         </div>

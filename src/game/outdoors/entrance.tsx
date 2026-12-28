@@ -9,7 +9,7 @@ import {
 } from 'three'
 import type { Group } from 'three'
 import { isOpenAt } from '../../../convex/lib/hours'
-import { serverNow, timeAtHome } from '../clock'
+import { serverNow } from '../clock'
 import { SLIDING_SECONDS, slidingDoor } from '../sounds/doors'
 import { play } from '../sounds/play'
 import { isSomebodyAt } from '../world/bodies'
@@ -221,8 +221,7 @@ export function Entrance() {
     const seconds = Math.min(delta, 0.1)
     const opened = now.alone < STAYS_OPEN_S
     const called =
-      isSomebodyAt(SENSOR, SENSOR.reach) &&
-      isOpenAt('market', timeAtHome(serverNow()))
+      isSomebodyAt(SENSOR, SENSOR.reach) && isOpenAt('market', serverNow())
     now.alone = called ? 0 : now.alone + seconds
     const opens = now.alone < STAYS_OPEN_S
     if (opens !== opened) slide(opens ? OPENS_IN_S : CLOSES_IN_S)

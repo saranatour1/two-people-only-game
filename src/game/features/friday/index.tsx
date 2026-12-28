@@ -1,5 +1,4 @@
 import { lazy } from 'react'
-import { timeAtHome } from '../../clock'
 import { PUB } from '../../../../convex/lib/drinks'
 import { BeerIcon } from '../../ui/icons'
 import { useNow } from '../../use-now'
@@ -16,7 +15,7 @@ const REMINDS_BEFORE_MS = 5 * MINUTE
 const NOTICE_MS = 9_000
 
 function useFriday(game: FeatureGame | null) {
-  const now = timeAtHome(useNow())
+  const now = useNow()
   if (!game) return null
   const { seat, place } = game
   const free = game.doing.state === 'free'

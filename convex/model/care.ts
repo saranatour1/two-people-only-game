@@ -6,7 +6,7 @@ import type { MutationCtx } from '../_generated/server'
 import { feelAboutPet } from './anger'
 import { goToWork } from './house'
 import { bothOnSofa, rememberDeed } from './favourite'
-import { homeTimeIn, requireHome, requireHousehold } from '../lib/access'
+import { requireHome, requireHousehold } from '../lib/access'
 import { prefersBox } from '../lib/box'
 import {
   TIME_TO_COME_AFTER_ALL_MS,
@@ -542,11 +542,10 @@ export const hooks: Hooks<'care'> = {
     const players = await usersIn(ctx, householdId)
     if (players.length < MAX_PLAYERS) return false
     const until = now + RING_MS
-    const atHome = await homeTimeIn(ctx, household, now)
     const short = (['flyers', 'cafe'] as const).filter(
       (id) =>
-        !jobClosed(id, atHome) &&
-        !jobClosed(id, atHome + RING_MS + TIME_TO_COME_AFTER_ALL_MS),
+        !jobClosed(id, now) &&
+        !jobClosed(id, until + TIME_TO_COME_AFTER_ALL_MS),
     )
     if (short.length === 0) return false
     const shiftId = short[Math.random() < 0.6 ? 0 : short.length - 1]
