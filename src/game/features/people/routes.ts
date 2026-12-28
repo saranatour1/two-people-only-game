@@ -117,9 +117,11 @@ export type Whereabouts = {
   round: number
   sits?: boolean
   isExpected?: boolean
+  floor?: number
+  rides?: { pitch: number; roll: number }
 }
 
-const lengthOf = (path: Route['path']) =>
+export const lengthOf = (path: Route['path']) =>
   path.reduce(
     (sum, [x, z], index) =>
       index
@@ -128,7 +130,7 @@ const lengthOf = (path: Route['path']) =>
     0,
   )
 
-function along(path: Route['path'], metres: number) {
+export function along(path: Route['path'], metres: number) {
   let left = metres
   for (let i = 1; i < path.length; i++) {
     const [ax, az] = path[i - 1]
@@ -163,7 +165,7 @@ function atRest(
     : (round + 1) * half + walk
 }
 
-function onFriday(id: string, seconds: number): Whereabouts | null {
+export function onFriday(id: string, seconds: number): Whereabouts | null {
   if (!Object.hasOwn(REGULARS, id)) return null
   const { leavesFrom, way } = REGULARS[id]
   const route = ROUTES[id]

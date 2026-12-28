@@ -3,6 +3,8 @@ import { bare, lying, wet } from './hour'
 
 export const WEATHER = { bare, lying, wet }
 
+export const UNLESS_SHELTERED = 'step( 0.01, vColor.a )'
+
 const done = new WeakSet<Material>()
 
 export function underSnow<T extends Material>(

@@ -1,7 +1,16 @@
 import { Builder, shade, tint } from '../../outdoors/builder.ts'
 import type { Tint, Vec } from '../../outdoors/builder'
 import { CENTRES, MIDDLE, PLATFORMS } from './layout.ts'
-import { PAINT, ball, railing, ring, striped, turned } from './parts.ts'
+import {
+  PAINT,
+  TILE,
+  ball,
+  sheltered,
+  railing,
+  ring,
+  striped,
+  turned,
+} from './parts.ts'
 import type { Parts } from './parts'
 import {
   FREIFALL,
@@ -903,7 +912,9 @@ export function halts(parts: Parts, bulbs: Bulbs) {
   const { wood, tiles, plain } = parts
   for (const area of [PLATFORMS.heidebahnWest, PLATFORMS.heidebahnEast]) {
     const [x, z] = near(area)
-    wood.box([x, 0, z], [area.w, 0.12, area.d], 0, shade(pale, 0.75), GRAIN)
+    sheltered(parts, () =>
+      wood.box([x, 0, z], [area.w, 0.12, area.d], 0, shade(pale, 0.75), GRAIN),
+    )
     plain.box([x - area.w / 2 + 0.14, 0.12, z], [0.16, 0.02, area.d], 0, gold)
     const shelter = area.d / 2 - 1.6
     for (const dz of [-shelter, 0, shelter]) {
@@ -925,7 +936,7 @@ export function halts(parts: Parts, bulbs: Bulbs) {
       const to = (at: Vec): Vec => [at[0], at[1], z + area.d / 2]
       const corners = [low, to(low), to(high), high]
       tiles.facing([0, 1, 0], corners, white, (_, i) => [
-        i === 1 || i === 2 ? area.d / 2.2 : 0,
+        i === 1 || i === 2 ? area.d / TILE.roof : 0,
         i > 1 ? 1 : 0,
       ])
       wood.facing(
@@ -934,42 +945,16 @@ export function halts(parts: Parts, bulbs: Bulbs) {
         shade(oak, 0.8),
       )
     }
-    bench(parts, x + 1, z - 3, -Math.PI / 2)
-    bench(parts, x + 1, z + 3, -Math.PI / 2)
   }
-}
-
-export function bench(
-  { wood, plain }: Parts,
-  x: number,
-  z: number,
-  turn: number,
-) {
-  const at = (aside: number, y: number, ahead: number): Vec => [
-    x + Math.cos(turn) * aside + Math.sin(turn) * ahead,
-    y,
-    z - Math.sin(turn) * aside + Math.cos(turn) * ahead,
-  ]
-  for (const side of [-0.62, 0.62]) {
-    plain.box(at(side, 0, 0), [0.07, 0.42, 0.44], turn, iron)
-    plain.bar(at(side, 0.4, -0.2), at(side, 0.86, -0.3), 0.06, iron)
-  }
-  for (const ahead of [-0.14, 0.02, 0.18])
-    wood.bar(
-      at(-0.8, 0.44, ahead),
-      at(0.8, 0.44, ahead),
-      0.12,
-      shade(pale, 0.8),
-    )
-  for (const y of [0.6, 0.78])
-    wood.bar(at(-0.8, y, -0.27), at(0.8, y, -0.27), 0.11, shade(pale, 0.8))
 }
 
 export function wildwasserDock(parts: Parts, bulbs: Bulbs) {
   const { wood, stone, tiles } = parts
   const area = PLATFORMS.wildwasser
   const [x, z] = near(area)
-  wood.box([x, 0, z], [area.w, 0.12, area.d], 0, shade(pale, 0.8), GRAIN)
+  sheltered(parts, () =>
+    wood.box([x, 0, z], [area.w, 0.12, area.d], 0, shade(pale, 0.8), GRAIN),
+  )
   for (const dx of [-area.w / 2 + 0.2, area.w / 2 - 0.2])
     for (const dz of [-area.d / 2 + 0.2, area.d / 2 - 0.2]) {
       wood.pipe([x + dx, 0, z + dz], [x + dx, 3.1, z + dz], 0.15, oak)

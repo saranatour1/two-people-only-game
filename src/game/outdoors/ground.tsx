@@ -200,7 +200,7 @@ export function Ground({ town }: { town: Town }) {
       region: underSnow(picture(region, 0.86), SNOW_ON_GREEN),
       town: underSnow(picture(near, 0.9), SNOW_ON_GREEN),
       streets: streets([surfaces, shades, ...scans], near),
-      water: river(surfaces, tiled(ripples, false)),
+      water: river(tiled(ripples, false), surfaces),
     }
   }, [region, near, surfaces, shades, ripples, scans])
   const water = useMemo(
@@ -253,7 +253,7 @@ export function Ground({ town }: { town: Town }) {
 
 export const flow = { value: 0 }
 
-function river(surfaces: Texture, ripples: Texture) {
+export function river(ripples: Texture, surfaces?: Texture) {
   const material = new MeshStandardMaterial({
     color: '#26332d',
     roughness: 0.08,
@@ -270,7 +270,7 @@ function river(surfaces: Texture, ripples: Texture) {
   )
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, {
-      surfaces: { value: surfaces },
+      surfaces: { value: surfaces ?? null },
       ripples: { value: ripples },
       sheet: { value: sheet },
       flow,
@@ -293,10 +293,12 @@ function river(surfaces: Texture, ripples: Texture) {
       )
       .replace(
         '#include <map_fragment>',
-        `vec2 spot = ( vGround - sheet.xy ) / sheet.z;
+        surfaces
+          ? `vec2 spot = ( vGround - sheet.xy ) / sheet.z;
         if ( max( abs( spot.x ), abs( spot.y ) ) > 0.47 ) discard;
         vec3 over = texture2D( surfaces, vec2( spot.x + 0.5, 0.5 - spot.y ) ).rgb;
-        if ( over.b < 0.5 ) discard;`,
+        if ( over.b < 0.5 ) discard;`
+          : '',
       )
       .replace(
         '#include <normal_fragment_maps>',
@@ -306,5 +308,6 @@ function river(surfaces: Texture, ripples: Texture) {
         normal = normalize( ( viewMatrix * vec4( wave.x, 1.0, wave.y, 0.0 ) ).xyz );`,
       )
   }
+  material.customProgramCacheKey = () => `river-${Boolean(surfaces)}`
   return material
 }

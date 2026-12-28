@@ -12,10 +12,19 @@ import {
 } from 'three'
 import type { Group, Texture } from 'three'
 import { PictureLoader } from '../../world/pictures'
-import { flow } from '../../outdoors/ground'
+import { river } from '../../outdoors/ground'
+import { weathered } from '../../outdoors/materials'
+import { useSurfaces } from '../../outdoors/surfaces'
 import { night } from '../../outdoors/hour'
-import { underSnow } from '../../outdoors/snow'
-import { Scatter } from '../../outdoors/streetlife'
+import { UNLESS_SHELTERED, underSnow } from '../../outdoors/snow'
+import {
+  Bins,
+  CafeTables,
+  Heather,
+  Planters,
+  Scatter,
+} from '../../outdoors/streetlife'
+import type { Put } from '../../outdoors/streetlife'
 import { carries } from '../../world/aboard'
 import {
   GROUND,
@@ -31,7 +40,20 @@ import {
   water,
 } from './build'
 import { rideTime } from './clock'
-import { BOARD, GATE, LAMPS, MIDDLE, STATION, seededDice } from './layout'
+import {
+  BENCHES,
+  BINS,
+  BOARD,
+  GATE,
+  HEATHER,
+  LAMPS,
+  MIDDLE,
+  PLANTERS,
+  STATION,
+  TERRACE,
+  seededDice,
+} from './layout'
+import { Stands } from './stands'
 import { Rides } from './rides-scene'
 import { Village } from './village-scene'
 import { seatedAt } from './rides'
@@ -60,6 +82,16 @@ export default function Park() {
         <Train id={1} paint="#2b5d6b" />
       </group>
       <Scatter name="street-lamp" spots={POSTS} />
+      <Scatter
+        name="bench"
+        spots={BENCH_SPOTS}
+        within={SMALL_THINGS_WITHIN_M}
+      />
+      <Planters spots={PLANTER_SPOTS} within={SMALL_THINGS_WITHIN_M} />
+      <Bins spots={BIN_SPOTS} within={SMALL_THINGS_WITHIN_M} />
+      <CafeTables spots={TERRACE_SPOTS} within={SMALL_THINGS_WITHIN_M} />
+      <Heather patches={HEATHER} />
+      <Stands />
     </>
   )
 }
@@ -67,6 +99,14 @@ export default function Park() {
 const POSTS = LAMPS.map(
   ({ x, z }) => [x, z, seededDice(x, z) * Math.PI * 2] as const,
 )
+
+const placed = ({ x, z, turn = 0 }: { x: number; z: number; turn?: number }) =>
+  [x, z, turn] satisfies Put
+const SMALL_THINGS_WITHIN_M = 75
+const BENCH_SPOTS = BENCHES.map(placed)
+const PLANTER_SPOTS = PLANTERS.map(placed)
+const BIN_SPOTS = BINS.map(placed)
+const TERRACE_SPOTS = TERRACE.map(placed)
 
 function repeating(picture: Texture, isColour = false) {
   const copy = picture.clone()
@@ -152,49 +192,7 @@ function earth(scans: Record<string, Texture>) {
   return underSnow(material, 'dot( share, vec4( 0.42, 0.5, 0.75, 1.2 ) )', true)
 }
 
-function lake(ripples: Texture) {
-  const material = new MeshStandardMaterial({
-    color: '#27403f',
-    roughness: 0.07,
-    transparent: true,
-    depthWrite: false,
-    envMapIntensity: 1.4,
-  })
-  material.onBeforeCompile = (shader) => {
-    Object.assign(shader.uniforms, { ripples: { value: ripples }, flow })
-    shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', WHERE.common)
-      .replace('#include <begin_vertex>', WHERE.begin)
-    shader.fragmentShader = shader.fragmentShader
-      .replace(
-        '#include <common>',
-        `#include <common>
-        varying vec2 vGround;
-        uniform sampler2D ripples;
-        uniform float flow;`,
-      )
-      .replace(
-        '#include <normal_fragment_maps>',
-        `vec2 a = texture2D( ripples, vGround * 0.11 + vec2( 0.0, flow * 0.02 ) ).xy - 0.5;
-        vec2 b = texture2D( ripples, vGround * 0.23 - vec2( flow * 0.015, flow * 0.02 ) ).xy - 0.5;
-        vec2 wave = ( a + b ) * 0.4;
-        normal = normalize( ( viewMatrix * vec4( wave.x, 1.0, wave.y, 0.0 ) ).xyz );`,
-      )
-  }
-  material.customProgramCacheKey = () => 'heidepark-lake'
-  return material
-}
-
-const SCANS = [
-  'oak',
-  'brick',
-  'plaster',
-  'roof-tiles',
-  'stone',
-  'asphalt',
-  'grass',
-  'street-slabs',
-] as const
+const SCANS = ['oak', 'stone', 'asphalt', 'grass', 'street-slabs'] as const
 
 function Grounds() {
   const pictures = useLoader(
@@ -204,6 +202,7 @@ function Grounds() {
       asset(`/textures/${name}-normal.webp`),
     ]),
   )
+  const surfaces = useSurfaces()
   const built = useMemo(build, [])
   const ponds = useMemo(water, [])
   const { materials, ride, ties } = useMemo(() => {
@@ -221,6 +220,7 @@ function Grounds() {
           vertexColors: true,
           roughness,
         }),
+        UNLESS_SHELTERED,
       )
     const beam = () =>
       new MeshStandardMaterial({
@@ -240,36 +240,26 @@ function Grounds() {
     const { map: turf, normalMap: blades } = scan('grass')
     const { map: slabs, normalMap: slabsBumps } = scan('street-slabs')
     const materials = {
-      wood: solid('oak', 0.85),
-      brick: solid('brick', 0.9),
-      plaster: solid('plaster', 0.95),
-      tiles: solid('roof-tiles', 0.85),
+      wood: surfaces.wood,
+      brick: surfaces.brick,
+      plaster: surfaces.plaster,
+      tiles: surfaces.roof,
+      glass: surfaces.glass,
       stone: solid('stone', 0.95),
-      plain: underSnow(
-        floodlit(
-          new MeshStandardMaterial({ vertexColors: true, roughness: 0.6 }),
-          0.12,
-        ),
-      ),
+      plain: floodlit(weathered('trim', surfaces.grain, {}), 0.12),
       gloss: underSnow(
         floodlit(
           new MeshStandardMaterial({ vertexColors: true, roughness: 0.42 }),
         ),
-        '0.4',
+        `0.4 * ${UNLESS_SHELTERED}`,
       ),
       steel: new MeshStandardMaterial({
         vertexColors: true,
         roughness: 0.35,
         metalness: 0.7,
       }),
-      glass: new MeshStandardMaterial({
-        color: '#3f4a4c',
-        roughness: 0.12,
-        emissive: '#ffb562',
-        envMapIntensity: 1.3,
-      }),
       earth: earth({ grit, bumps, turf, blades, slabs, slabsBumps }),
-      lake: lake(bumps),
+      lake: river(bumps),
       bulb,
     }
     const ties = new InstancedMesh(
@@ -281,10 +271,9 @@ function Grounds() {
     ties.computeBoundingSphere()
     ties.receiveShadow = true
     return { materials, ties, ride: coaster(underSnow(timber, '0.8'), bulb) }
-  }, [pictures, built])
+  }, [pictures, built, surfaces])
   useFrame(() => {
     materials.bulb.emissiveIntensity = 0.1 + night.value * 3
-    materials.glass.emissiveIntensity = night.value * 0.7
   })
   return (
     <>

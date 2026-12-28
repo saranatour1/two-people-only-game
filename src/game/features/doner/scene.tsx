@@ -1,6 +1,6 @@
 import { useFrame } from '@react-three/fiber'
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react'
-import { CanvasTexture, LatheGeometry, SRGBColorSpace, Vector2 } from 'three'
+import { LatheGeometry, Vector2 } from 'three'
 import type { Group } from 'three'
 import {
   BREADS,
@@ -16,24 +16,19 @@ import { serverNow } from '../../clock'
 import { Baked } from '../../world/baked'
 import { Ball, Block, Rod } from '../../world/parts'
 import { Person } from '../../world/person'
-import { Shutter } from '../../world/shutter'
+import { ClosedStand, STAND_COUNTER_M, Stand, painted } from '../../world/stand'
+import type { StandStyle } from '../../world/stand'
+import { STAND_FLOOR_M } from '../../world/stand-size'
 import { walker } from '../../world/walker'
-import { BIN, BOARD, FRONT, TABLES } from './places'
+import { BIN, BOARD, TABLES } from './places'
 import { carve } from './sounds'
 
-const BOX = 0.42
 const CARVING_MS = 3_200
 const HOST_APPEARS_WITHIN_M = 45
 const VANISH = 55
 const GREETS = 7
 
-type Style = {
-  paint: string
-  dark: string
-  stripe: string
-  tile: string
-  look: Look
-}
+type Style = StandStyle & { look: Look }
 const STYLES: Record<ShopId, Style> = {
   torque: {
     paint: '#1f6f6b',
@@ -72,19 +67,17 @@ const STYLES: Record<ShopId, Style> = {
 }
 
 const FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif'
-function paint(
-  width: number,
-  height: number,
-  draw: (pen: CanvasRenderingContext2D) => void,
-) {
-  const canvas = document.createElement('canvas')
-  canvas.width = width
-  canvas.height = height
-  draw(canvas.getContext('2d')!)
-  const texture = new CanvasTexture(canvas)
-  texture.colorSpace = SRGBColorSpace
-  texture.anisotropy = 8
-  return texture
+const menuOf = (id: ShopId) => [
+  ...idsOf(BREADS).map(
+    (bread) =>
+      [`Döner ${BREADS[bread].german}`, `${BREADS[bread].price} €`] as const,
+  ),
+  [SHOPS[id].extra, `+${EXTRA_PRICE} €`] as const,
+]
+const MENUS = {
+  torque: menuOf('torque'),
+  daughters: menuOf('daughters'),
+  platform: menuOf('platform'),
 }
 
 export default function Town({
@@ -132,7 +125,7 @@ function Shop({
   return (
     <group position={[x, 0, z]} rotation={[0, turn, 0]}>
       <Baked>
-        <Shell id={id} style={style} />
+        <Stand name={SHOPS[id].name} style={style} menu={MENUS[id]} />
         {TABLES.map((at) => (
           <Table key={at.x} {...at} color={style.paint} />
         ))}
@@ -153,9 +146,7 @@ function Shop({
           color="#141617"
         />
       </Baked>
-      {!isOpen && (
-        <Shutter width={W - 0.32} from={COUNTER + 0.045} to={2.6} z={0.1} />
-      )}
+      {!isOpen && <ClosedStand />}
       {near && isOpen && (
         <>
           <Spit carvedAt={carvedAt} />
@@ -165,180 +156,6 @@ function Shop({
           </Suspense>
         </>
       )}
-    </group>
-  )
-}
-
-const { width: W, depth: D } = FRONT
-const TALL = 3.14
-const HOST_STEP_HEIGHT_M = 0.24
-const COUNTER = 1.04
-
-function Shell({ id, style }: { id: ShopId; style: Style }) {
-  const { paint: main, dark, stripe, tile } = style
-  const name = useMemo(
-    () =>
-      paint(1024, 160, (pen) => {
-        pen.fillStyle = main
-        pen.fillRect(0, 0, 1024, 160)
-        pen.fillStyle = '#fff6e2'
-        pen.textAlign = 'center'
-        pen.textBaseline = 'middle'
-        pen.font = `800 104px ${FONT}`
-        pen.fillText(SHOPS[id].name, 512, 86, 960)
-      }),
-    [id, main],
-  )
-  const stripes = 13
-  return (
-    <>
-      <Block at={[0, 0.06, -D / 2]} size={[W, 0.12, D]} color="#77787a" />
-      <Block
-        at={[0, HOST_STEP_HEIGHT_M / 2 + 0.06, -0.95]}
-        size={[W - 0.2, HOST_STEP_HEIGHT_M, 1.4]}
-        color="#8b8577"
-      />
-      <Block
-        at={[0, TALL / 2, -D + 0.04]}
-        size={[W, TALL, 0.08]}
-        color="#efe8d8"
-        rough={0.5}
-      />
-      {[-1, 1].map((side) => (
-        <group key={side}>
-          <Block
-            at={[side * (W / 2 - 0.04), TALL / 2, -D / 2]}
-            size={[0.08, TALL, D]}
-            color={main}
-            rough={0.5}
-          />
-          <Block
-            at={[side * (W / 2 - 0.08), TALL / 2, -0.06]}
-            size={[0.16, TALL, 0.14]}
-            color={dark}
-            rough={0.5}
-          />
-        </group>
-      ))}
-      <Block
-        at={[0, TALL + 0.04, -D / 2 + 0.04]}
-        size={[W + 0.16, 0.1, D + 0.2]}
-        color={dark}
-        rough={0.6}
-      />
-      <Block
-        at={[0, COUNTER / 2, -0.06]}
-        size={[W - 0.3, COUNTER, 0.36]}
-        color={main}
-        rough={0.35}
-      />
-      {Array.from({ length: 12 }, (_, index) => (
-        <Block
-          key={index}
-          at={[(index - 5.5) * 0.29, 0.56, 0.124]}
-          size={[0.27, 0.27, 0.012]}
-          color={index % 2 ? tile : '#fff6e2'}
-          rough={0.25}
-          round={0.004}
-        />
-      ))}
-      <Block
-        at={[0, COUNTER + 0.02, 0]}
-        size={[W - 0.24, 0.05, 0.6]}
-        color="#c6cbcd"
-        metal={0.85}
-        rough={0.3}
-      />
-      <Block
-        at={[0, 2.86, 0.06]}
-        size={[W, 0.56, 0.12]}
-        color={main}
-        rough={0.5}
-      />
-      <mesh position={[0, 2.86, 0.125]}>
-        <planeGeometry args={[W - 0.3, 0.54]} />
-        <meshStandardMaterial
-          map={name}
-          emissiveMap={name}
-          emissive="#ffffff"
-          emissiveIntensity={0.35}
-          roughness={0.5}
-        />
-      </mesh>
-      {Array.from({ length: stripes }, (_, index) => {
-        const width = W / stripes
-        const x = (index + 0.5) * width - W / 2
-        const color = index % 2 ? main : stripe
-        return (
-          <group key={index}>
-            <Block
-              at={[x, 2.5, 0.44]}
-              size={[width, 0.025, 0.8]}
-              tilt={0.2}
-              color={color}
-              rough={0.9}
-              round={0.002}
-            />
-            <Block
-              at={[x, 2.37, 0.83]}
-              size={[width, 0.12, 0.02]}
-              color={color}
-              rough={0.9}
-              round={0.002}
-            />
-          </group>
-        )
-      })}
-      <Menu id={id} dark={dark} />
-      <Block
-        at={[0, 2.62, -1.1]}
-        size={[W - 0.6, 0.04, 0.1]}
-        color="#ffe9c2"
-        glow={1.6}
-      />
-    </>
-  )
-}
-
-function Menu({ id, dark }: { id: ShopId; dark: string }) {
-  const board = useMemo(
-    () =>
-      paint(768, 384, (pen) => {
-        pen.fillStyle = '#1d2221'
-        pen.fillRect(0, 0, 768, 384)
-        pen.textBaseline = 'middle'
-        const lines = [
-          ...idsOf(BREADS).map((bread) => [
-            `Döner ${BREADS[bread].german}`,
-            String(BREADS[bread].price),
-          ]),
-          [SHOPS[id].extra, `+${EXTRA_PRICE}`],
-        ] as const
-        lines.forEach(([what, price], index) => {
-          const y = 62 + index * 86
-          pen.fillStyle = index === 3 ? '#f0c35a' : '#fff6e2'
-          pen.font = `600 50px ${FONT}`
-          pen.textAlign = 'left'
-          pen.fillText(what, 40, y, 540)
-          pen.textAlign = 'right'
-          pen.fillText(`${price} €`, 728, y)
-        })
-      }),
-    [id],
-  )
-  return (
-    <group position={[0.85, 1.88, -D + 0.1]}>
-      <Block at={[0, 0, 0]} size={[1.66, 0.84, 0.03]} color={dark} />
-      <mesh position={[0, 0, 0.018]}>
-        <planeGeometry args={[1.58, 0.79]} />
-        <meshStandardMaterial
-          map={board}
-          emissiveMap={board}
-          emissive="#ffffff"
-          emissiveIntensity={0.5}
-          roughness={0.5}
-        />
-      </mesh>
     </group>
   )
 }
@@ -356,7 +173,7 @@ const MEAT = Array.from({ length: MEAT_LAYERS * 2 + 1 }, (_, index) => {
 })
 
 const roasted = () =>
-  paint(512, 512, (pen) => {
+  painted(512, 512, (pen) => {
     pen.fillStyle = '#9c5a30'
     pen.fillRect(0, 0, 512, 512)
     const paints = ['#6a3216', '#b9743c', '#8a4722', '#cf9152', '#54270f']
@@ -466,7 +283,7 @@ const BOWLS = [
 
 function Salads() {
   return (
-    <group position={[0.95, COUNTER + 0.045, 0]}>
+    <group position={[0.95, STAND_COUNTER_M + 0.045, 0]}>
       <Baked>
         <Block
           at={[0, 0.03, 0]}
@@ -547,7 +364,7 @@ function Host({
   const greeted = useRef(0)
   const here = useRef(false)
   return (
-    <group position={[0, HOST_STEP_HEIGHT_M + BOX, 0]}>
+    <group position={[0, STAND_FLOOR_M, 0]}>
       <Person
         look={look}
         carrying={null}
@@ -618,7 +435,7 @@ const Table = ({ x, z, color }: { x: number; z: number; color: string }) => (
 function Slogan({ style: { dark } }: { style: Style }) {
   const board = useMemo(
     () =>
-      paint(384, 512, (pen) => {
+      painted(384, 512, (pen) => {
         pen.fillStyle = '#1d2221'
         pen.fillRect(0, 0, 384, 512)
         pen.fillStyle = '#fff6e2'

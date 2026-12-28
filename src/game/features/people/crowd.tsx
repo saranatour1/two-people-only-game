@@ -22,7 +22,7 @@ import { Bubble } from './bubble'
 import { MAD_SKIN, STEAM_OVER, Steam } from './cookies'
 import type { EGG_SPOTS } from './eggs'
 import { useGesture } from './gesture'
-import { bodyOf, catchUp, liveOn } from './folk'
+import { bodyOf, catchUp, liveOn, seatNow } from './folk'
 import type { Speech } from './folk'
 import { WINDOW } from './grandma'
 import type { HerDay } from './grandma'
@@ -201,6 +201,7 @@ function Somebody({
   const isTalking = speech !== null
   const [sits, setSits] = useState(false)
   const [toasts, setToasts] = useState(false)
+  const [rides, setRides] = useState(false)
   useEffect(() => () => void catchUp(id), [id])
   useEffect(() => {
     if (!isTalking) return
@@ -249,16 +250,19 @@ function Somebody({
       : (gesture(seconds) ??
         (watches === 'calls' ? ON_THE_PHONE : null) ??
         (own && { id: own, count: -1 - round }))
-    shown.current = trail(
-      shown,
-      PERSON_ROOM_M,
-      shown.current ?? body,
-      body,
-      seconds * MAX_SIDESTEP_SPEED,
-    )
+    if (rides !== Boolean(body.rides)) setRides(Boolean(body.rides))
+    shown.current = body.rides
+      ? { x, z }
+      : trail(
+          shown,
+          PERSON_ROOM_M,
+          shown.current ?? body,
+          body,
+          seconds * MAX_SIDESTEP_SPEED,
+        )
     over.current?.position.set(
       shown.current.x,
-      body.sits ? -SITTING_LOWER_M : 0,
+      (body.floor ?? 0) - (body.sits || body.rides ? SITTING_LOWER_M : 0),
       shown.current.z,
     )
     if (ears.current) ears.current.rotation.y = body.facing
@@ -268,14 +272,29 @@ function Somebody({
       <Person
         look={look}
         motion={() => {
-          const { speed, facing } = bodyOf(id)
-          const { x, z } = shown.current ?? bodyOf(id)
+          const seat = seatNow(id)
+          const {
+            speed,
+            facing,
+            floor,
+            rides: lean,
+          } = {
+            ...bodyOf(id),
+            ...(seat && { ...seat, facing: seat.turn }),
+          }
+          const { x, z } = seat ?? shown.current ?? bodyOf(id)
           return {
             x,
             z,
             speed,
             turn: facing,
-            seat: sits ? REGULAR_SEAT : null,
+            floor,
+            lean,
+            seat: sits
+              ? REGULAR_SEAT
+              : lean
+                ? { y: 0, pose: 'sit' as const }
+                : null,
             crouching: false,
             doing: doing.current,
             mood: isMad ? 'furious' : faceFor(watches),
@@ -286,7 +305,7 @@ function Somebody({
             ? toasts
               ? servedAs('beer')
               : null
-            : watches === 'calls'
+            : rides || watches === 'calls'
               ? null
               : (drink?.itemId ?? null)
         }

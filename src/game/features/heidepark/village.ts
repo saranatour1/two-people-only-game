@@ -3,32 +3,21 @@ import type { Vec } from '../../outdoors/builder'
 import { WATERS } from '../../../../convex/lib/fishing.ts'
 import type { Water } from '../../../../convex/lib/fishing'
 import { from, middleOf } from '../fishing/places.ts'
-import { bench } from './fairground.ts'
 import {
   FOUNTAINS,
-  FURNITURE,
   GATE,
   HEAD,
   HEAD_LIFT_M,
   MIDDLE,
-  STALL,
-  STALLS,
   isWet,
   seededDice,
 } from './layout.ts'
-import { PAINT, ball, ring, striped, turned } from './parts.ts'
+import { PAINT, TILE, ball, ring, striped, turned, windowAt } from './parts.ts'
 import type { Parts } from './parts'
-import {
-  BALLOONS,
-  barrelOf,
-  BUNTING_POLES,
-  RIDE_SIGNS,
-  signPosts,
-} from './solid.ts'
+import { BALLOONS, BUNTING_POLES, RIDE_SIGNS, signPosts } from './solid.ts'
 import { GRAIN } from './steel.ts'
 
-const { oak, pale, white, cream, iron, red, gold, teal, heather, leaf, sand } =
-  PAINT
+const { oak, pale, white, cream, iron, red, gold, teal, heather, sand } = PAINT
 const near = <T extends { x: number; z: number }>(at: T) => ({
   ...at,
   x: at.x - MIDDLE.x,
@@ -38,12 +27,12 @@ type Bulbs = Array<Vec>
 
 const UPPER = { low: 5.5, high: 8.3, deep: 4.4 }
 export function gateTop(parts: Parts, bulbs: Bulbs) {
-  const { plaster, wood, tiles, brick, plain, glass, gloss } = parts
+  const { plaster, wood, tiles, brick, plain, gloss } = parts
   const { x, z } = near(GATE)
   const half = GATE.half + 0.5
   const { low, high, deep } = UPPER
   const tall = high - low
-  plaster.box([x, low, z], [deep, tall, half * 2], 0, cream, 2.4)
+  plaster.box([x, low, z], [deep, tall, half * 2], 0, cream, TILE.plaster)
   wood.box(
     [x, low - 0.26, z],
     [deep + 0.5, 0.26, half * 2 + 0.3],
@@ -72,17 +61,11 @@ export function gateTop(parts: Parts, bulbs: Bulbs) {
       if (i % 3 === 2) beam([next, 0], [at, tall * 0.42], 0.15)
       if (i % 2) {
         const middle = (at + next) / 2
-        plain.box(
-          [out, low + tall * 0.47, z + middle],
-          [0.08, 1.2, 0.86],
-          0,
-          cream,
-        )
-        glass.box(
-          [out + side * 0.04, low + tall * 0.5, z + middle],
-          [0.08, 1.04, 0.7],
-          0,
-          white,
+        windowAt(
+          parts,
+          [out + side * 0.06, low + tall * 0.47, z + middle],
+          [0.86, 1.2],
+          (side * Math.PI) / 2,
         )
       }
     }
@@ -92,7 +75,7 @@ export function gateTop(parts: Parts, bulbs: Bulbs) {
         [0.7, low, 0.8],
         0,
         white,
-        1.6,
+        TILE.brick,
       )
       for (let i = 0; i < 7; i++) {
         const [a, b] = [i, i + 1].map((n) => (n / 7) * (Math.PI / 2))
@@ -115,7 +98,7 @@ export function gateTop(parts: Parts, bulbs: Bulbs) {
       [x, high + ridge, z - half + 0.6],
     ]
     tiles.facing([0, 1, 0], corners, white, (_, i) => [
-      i === 1 || i === 2 ? (half * 2) / 2.2 : 0,
+      i === 1 || i === 2 ? (half * 2) / TILE.roof : 0,
       i > 1 ? 1.9 : 0,
     ])
     tiles.facing(
@@ -126,7 +109,7 @@ export function gateTop(parts: Parts, bulbs: Bulbs) {
         [x, high + ridge, z + side * (half - 0.6)],
       ],
       white,
-      ([px, y]) => [px / 2.2, y / 2.2],
+      ([px, y]) => [px / TILE.roof, y / TILE.roof],
     )
   }
   wood.box(
@@ -184,270 +167,7 @@ export function gateTop(parts: Parts, bulbs: Bulbs) {
       ])
 }
 
-const AWNINGS = [
-  [red, cream],
-  [teal, cream],
-  [heather, cream],
-  [gold, cream],
-  [tint('#d4708f'), cream],
-  [leaf, cream],
-] as const
 type Has = (at: { x: number }) => boolean
-export function stalls(parts: Parts, bulbs: Bulbs, has: Has) {
-  const { wood, plain, gloss } = parts
-  for (const { x, z, turn, sells } of STALLS.map(near).filter(has)) {
-    const at = (aside: number, y: number, ahead: number): Vec => [
-      x + Math.cos(turn) * aside + Math.sin(turn) * ahead,
-      y,
-      z - Math.sin(turn) * aside + Math.cos(turn) * ahead,
-    ]
-    const { w, d } = STALL
-    const paint = AWNINGS[sells]
-    wood.box(at(0, 0, 0.75), [w, 1, 0.5], turn, shade(pale, 0.86), GRAIN)
-    wood.box(
-      at(0, 1, 0.78),
-      [w + 0.2, 0.09, 0.66],
-      turn,
-      shade(oak, 1.2),
-      GRAIN,
-    )
-    wood.box(
-      at(0, 0, -d / 2 + 0.1),
-      [w, 2.3, 0.14],
-      turn,
-      shade(pale, 0.7),
-      GRAIN,
-    )
-    for (const side of [-1, 1]) {
-      wood.box(
-        at(side * (w / 2 - 0.07), 0, 0),
-        [0.14, 2.3, 0.14],
-        turn,
-        oak,
-        GRAIN,
-      )
-      wood.box(
-        at(side * (w / 2 - 0.07), 0, d / 2 - 0.1),
-        [0.14, 2.3, 0.14],
-        turn,
-        oak,
-        GRAIN,
-      )
-      wood.box(
-        at(side * (w / 2 - 0.05), 0, -0.2),
-        [0.08, 1.05, d - 0.6],
-        turn,
-        shade(pale, 0.8),
-        GRAIN,
-      )
-    }
-    const stripes = 8
-    for (let i = 0; i < stripes; i++) {
-      const [a, b] = [i, i + 1].map(
-        (n) => ((n / stripes) * 2 - 1) * (w / 2 + 0.3),
-      )
-      const color = paint[i % 2]
-      const front = [at(a, 2.15, d / 2 + 0.75), at(b, 2.15, d / 2 + 0.75)]
-      const top = [at(b, 3.05, -0.1), at(a, 3.05, -0.1)]
-      const back = [at(a, 2.3, -d / 2 - 0.2), at(b, 2.3, -d / 2 - 0.2)]
-      plain.facing([0, 1, 0], [...front, ...top], color)
-      plain.facing(
-        [0, -1, 0],
-        [...front, ...top].map(([px, y, pz]) => [px, y - 0.03, pz] as const),
-        shade(color, 0.7),
-      )
-      plain.facing([0, 1, 0], [...back, ...top], color)
-      const middle = at((a + b) / 2, 1.82, d / 2 + 0.76)
-      const ahead: Vec = [Math.sin(turn), 0, Math.cos(turn)]
-      const flap = [
-        front[0],
-        front[1],
-        at(b, 1.95, d / 2 + 0.76),
-        middle,
-        at(a, 1.95, d / 2 + 0.76),
-      ]
-      plain.facing(ahead, flap, color)
-      plain.facing([-ahead[0], 0, -ahead[2]], flap, shade(color, 0.8))
-    }
-    for (const side of [-1, 0, 1]) bulbs.push(at(side * 1.2, 2.02, d / 2 + 0.3))
-    goods(parts, sells, at, turn)
-    const { x: bx, z: bz } = barrelOf({ x, z, turn })
-    turned(
-      gloss,
-      [bx, 0, bz],
-      [bx, 0.82, bz],
-      [
-        [0, 0.24],
-        [0.16, 0.3],
-        [0.2, 0.31],
-        [0.8, 0.31],
-        [0.84, 0.3],
-        [1, 0.24],
-        [1, 0],
-      ],
-      (n) => (n === 1 || n === 3 ? iron : shade(oak, 1.4)),
-      10,
-    )
-  }
-}
-
-function goods(
-  { gloss }: Parts,
-  sells: number,
-  at: (aside: number, y: number, ahead: number) => Vec,
-  turn: number,
-) {
-  const y = 1.09
-  if (sells === 0)
-    for (let i = 0; i < 4; i++) {
-      const aside = -1.1 + i * 0.4
-      gloss.box(at(aside, y, 0.8), [0.2, 0.16, 0.12], turn, red)
-      for (let n = 0; n < 5; n++)
-        gloss.box(
-          at(aside - 0.08 + n * 0.04, y + 0.12, 0.8 + (n % 2) * 0.04),
-          [0.03, 0.17 + (n % 3) * 0.03, 0.03],
-          turn,
-          gold,
-        )
-    }
-  else if (sells === 1)
-    for (let i = 0; i < 3; i++) {
-      const [x, , z] = at(-1 + i * 0.55, y, 0.8)
-      turned(
-        gloss,
-        [x, y, z],
-        [x, y + 0.03, z],
-        [
-          [0, 0.2],
-          [1, 0.2],
-          [1, 0],
-        ],
-        tint('#e0b064'),
-        12,
-      )
-    }
-  else if (sells === 2)
-    for (let i = 0; i < 5; i++) {
-      const [x, , z] = at(-1.2 + i * 0.34, y, 0.8)
-      gloss.pipe([x, y, z], [x, y + 0.22, z], [0.02, 0.085], tint('#cf9a55'))
-      ball(
-        gloss,
-        [x, y + 0.28, z],
-        0.1,
-        [tint('#f1c6d2'), cream, tint('#7a4a35'), tint('#bfe0c0'), gold][i],
-        8,
-      )
-    }
-  else if (sells === 3)
-    for (let i = 0; i < 6; i++) {
-      const [x, , z] = at(-1.25 + i * 0.5, 1.95, 0.75)
-      const heart: Array<Vec> = [
-        [-0.17, 0.1],
-        [-0.08, 0.17],
-        [0, 0.1],
-        [0.08, 0.17],
-        [0.17, 0.1],
-        [0, -0.17],
-      ].map(([dx, dy]) => [
-        x + Math.cos(turn) * dx,
-        1.7 + dy,
-        z - Math.sin(turn) * dx,
-      ])
-      const ahead: Vec = [Math.sin(turn), 0, Math.cos(turn)]
-      gloss.facing(ahead, heart, tint('#7a4a2e'))
-      gloss.facing([-ahead[0], 0, -ahead[2]], heart, tint('#7a4a2e'))
-      gloss.bar([x, 1.8, z], [x, 2.1, z], 0.02, red)
-      ball(
-        gloss,
-        [x + ahead[0] * 0.02, 1.71, z + ahead[2] * 0.02],
-        0.045,
-        i % 2 ? cream : red,
-        6,
-      )
-    }
-  else if (sells === 4)
-    for (let i = 0; i < 5; i++) {
-      const [x, , z] = at(-1.2 + i * 0.45, y, 0.8)
-      gloss.pipe([x, y, z], [x, y + 0.4, z], 0.015, cream)
-      ball(
-        gloss,
-        [x, y + 0.48, z],
-        [0.17, 0.2, 0.17],
-        i % 2 ? tint('#f3b8cd') : tint('#bcd9ee'),
-        9,
-      )
-    }
-  else
-    for (let i = 0; i < 6; i++) {
-      const [x, , z] = at(-1.2 + i * 0.3, y, 0.8)
-      gloss.pipe(
-        [x, y, z],
-        [x, y + 0.24, z],
-        [0.06, 0.085],
-        [red, teal, gold][i % 3],
-        { sides: 8 },
-      )
-      gloss.pipe([x, y + 0.24, z], [x + 0.03, y + 0.36, z], 0.012, white)
-    }
-}
-
-const BLOOMS = [
-  heather,
-  tint('#a85f9d'),
-  tint('#c78abf'),
-  tint('#e6d3e4'),
-  gold,
-]
-export function furniture(parts: Parts, has: Has) {
-  const { plain, gloss, wood } = parts
-  for (const one of FURNITURE.map(near).filter(has)) {
-    const { x, z, turn, kind } = one
-    if (kind === 'bench') bench(parts, x, z, turn)
-    else if (kind === 'bin') {
-      gloss.pipe([x, 0.12, z], [x, 0.86, z], [0.2, 0.25], leaf, { sides: 9 })
-      ring(gloss, [x, 0.8, z], true, 0, 0.24, iron, 9)
-      plain.pipe([x, 0, z], [x, 0.14, z], 0.13, iron)
-      turned(
-        gloss,
-        [x, 0.86, z],
-        [x, 0.95, z],
-        [
-          [0, 0.28],
-          [1, 0.22],
-        ],
-        gold,
-        9,
-      )
-    } else {
-      wood.box([x, 0, z], [2.3, 0.18, 0.9], turn, shade(oak, 1.1), GRAIN)
-      for (let i = 0; i < 9; i++) {
-        const [a, b] = [seededDice(x, z, i), seededDice(x, z, i + 20)]
-        const [aside, ahead] = [(i / 8) * 1.9 - 0.95, (b - 0.5) * 0.5]
-        const [px, pz] = [
-          x + Math.cos(turn) * aside + Math.sin(turn) * ahead,
-          z - Math.sin(turn) * aside + Math.cos(turn) * ahead,
-        ]
-        ball(
-          plain,
-          [px, 0.2, pz],
-          [0.2, 0.17 + a * 0.12, 0.2],
-          shade(leaf, 0.8 + a * 0.3),
-          5,
-          3,
-        )
-        ball(
-          plain,
-          [px, 0.33 + a * 0.1, pz],
-          [0.15, 0.1, 0.15],
-          BLOOMS[Math.floor(a * BLOOMS.length)],
-          5,
-          3,
-        )
-      }
-    }
-  }
-}
-
 const DECK = { wide: 4.4, deep: 1.3, planks: 9, high: 0.035 }
 const REEDS = { from: 2.7, wide: 2.6, count: 34 }
 const reed = tint('#7d8f4a')
@@ -505,7 +225,7 @@ export function fishingDecks({ wood, plain }: Parts, has: Has) {
 }
 
 export function fountains(parts: Parts) {
-  const { stone, plain } = parts
+  const { stone } = parts
   FOUNTAINS.map(near).forEach(({ x, z, r }, index) => {
     turned(
       stone,
@@ -524,7 +244,6 @@ export function fountains(parts: Parts) {
     stone.pipe([x, 0.55, z], [x, 0.2, z], r - 0.35, shade(sand, 0.8), {
       sides: 18,
     })
-    ring(plain, [x, 0.42, z], true, 0, r - 0.34, tint('#4f8fa3'), 18)
     const tiers = index ? [1.25, 0.75] : [1]
     let y = 0.3
     for (const wide of tiers) {
@@ -545,29 +264,6 @@ export function fountains(parts: Parts) {
         14,
       )
       y += 1
-    }
-    for (let i = 0; i < 16; i++) {
-      const angle = (i / 16) * Math.PI * 2
-      const at = [
-        x + Math.sin(angle) * (r + 0.35),
-        z + Math.cos(angle) * (r + 0.35),
-      ]
-      ball(
-        plain,
-        [at[0], 0.06, at[1]],
-        [0.24, 0.2, 0.24],
-        shade(leaf, 0.9),
-        5,
-        3,
-      )
-      ball(
-        plain,
-        [at[0], 0.24, at[1]],
-        [0.17, 0.1, 0.17],
-        BLOOMS[i % BLOOMS.length],
-        5,
-        3,
-      )
     }
   })
 }
@@ -730,12 +426,6 @@ export function woodenHead(parts: Parts, bulbs: Bulbs) {
 }
 
 const LABELS = [
-  'Pommes',
-  'Crêpes',
-  'Eis',
-  'Lebkuchen',
-  'Zuckerwatte',
-  'Limonade',
   'Kalmar',
   'Nachtflug',
   'Freifall',
@@ -820,13 +510,6 @@ export function labelBoards(parts: Parts) {
         ],
       })
   }
-  for (const { x, z, turn, sells } of STALLS.map(near))
-    board(
-      LABELS[sells],
-      [x + Math.sin(turn) * 1.2, 2.72, z + Math.cos(turn) * 1.2],
-      turn,
-      2,
-    )
   for (const one of RIDE_SIGNS) {
     const posts = one.posts ? signPosts(one) : []
     board(

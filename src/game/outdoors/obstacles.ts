@@ -9,6 +9,9 @@ export type Obstacle = {
 }
 
 export const HALF_CAR = { wide: 0.89, long: 2.12 }
+export const HALF_TABLE = { wide: 0.36, long: 0.86 }
+export const HALF_BENCH = { wide: 0.58, long: 0.25 }
+export const HALF_PLANTER = { wide: 0.46, long: 0.21 }
 
 export function parked(cars: ReadonlyArray<number>) {
   return Array.from({ length: cars.length / 3 }, (_, index) => {

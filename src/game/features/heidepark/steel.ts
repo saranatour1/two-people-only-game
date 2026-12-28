@@ -72,7 +72,7 @@ export function swept(
         for (const [end, [x, y]] of [from, to].entries()) {
           point.set(x, y, 0).applyQuaternion(turn).add(at)
           position.push(point.x, point.y, point.z)
-          color.push(...paint)
+          color.push(...paint, 1)
           uv.push((i * every) / GRAIN, end * 0.25)
         }
         if (!i) return
@@ -82,7 +82,7 @@ export function swept(
     })
   const geometry = new BufferGeometry()
   geometry.setAttribute('position', new Float32BufferAttribute(position, 3))
-  geometry.setAttribute('color', new Float32BufferAttribute(color, 3))
+  geometry.setAttribute('color', new Float32BufferAttribute(color, 4))
   geometry.setAttribute('uv', new Float32BufferAttribute(uv, 2))
   geometry.setIndex(index)
   geometry.computeVertexNormals()

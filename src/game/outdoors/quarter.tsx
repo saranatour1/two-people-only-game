@@ -7,16 +7,14 @@ import {
   Mesh,
   MeshStandardMaterial,
   PlaneGeometry,
-  RepeatWrapping,
   SRGBColorSpace,
 } from 'three'
-import type { Texture } from 'three'
 import { PictureLoader } from '../world/pictures'
 import { Blocks } from '../world/blocks'
 import { freeCopyOnceUploaded } from '../world/hand-over'
 import { SIGNS, build } from './houses'
 import { hangLanterns, shopLight } from './lanterns'
-import { spots, weathered, windowGlass } from './materials'
+import { useSurfaces } from './surfaces'
 import { underSnow } from './snow'
 import { newParts } from './wall'
 import type { Parts } from './wall'
@@ -25,6 +23,8 @@ import { buildLandmarks, letterings, storeLamps } from './landmarks'
 import type { Lettering } from './landmarks'
 import { LampLight } from './night'
 import { FRONT_DOOR, WALKING_LIMITS, SUPERMARKET_NAME } from './places'
+import { LOOKS as PARK_LOOKS } from '../features/heidepark/houses'
+import { inPark } from '../features/heidepark/layout'
 import { once } from './town'
 import type { Building, Town } from './town'
 
@@ -133,6 +133,8 @@ function meshesFor(town: Town) {
   quarters.set('landmarks', landmarkParts)
   const { done, museum } = buildLandmarks(landmarkParts, town)
   const looks = special(town)
+  for (const { x, z, look } of PARK_LOOKS)
+    looks.set(town.inBuilding(x, z), look)
   for (const building of town.buildings) {
     if (done.has(building)) continue
     const [x, z] = building.centre
@@ -141,7 +143,7 @@ function meshesFor(town: Town) {
       x < WALKING_LIMITS.maxX + room &&
       z > WALKING_LIMITS.minZ - room &&
       z < WALKING_LIMITS.maxZ + room
-    const near = inside(30)
+    const near = inside(30) || inPark({ x, z }, 10)
     const detail =
       near && (building.streets.length > 0 || looks.has(building))
         ? 'street'
@@ -165,13 +167,6 @@ function meshesFor(town: Town) {
   }
 }
 
-const scan = (texture: Texture, colour = false) => {
-  texture.wrapS = texture.wrapT = RepeatWrapping
-  texture.anisotropy = 8
-  if (colour) texture.colorSpace = SRGBColorSpace
-  return texture
-}
-
 let onlyCanvasWithTown: HTMLCanvasElement | null = null
 
 function useReloadWhenTownIsLost() {
@@ -189,38 +184,16 @@ function useReloadWhenTownIsLost() {
 
 export function Quarters({ town }: { town: Town }) {
   const twigs = useLoader(PictureLoader, asset('/soltau/twigs.webp'))
-  const maps = useLoader(
-    PictureLoader,
-    ['brick', 'plaster', 'roof-tiles', 'oak'].flatMap((name) =>
-      ['color', 'normal', 'arm'].map((kind) =>
-        asset(`/textures/${name}-${kind}.webp`),
-      ),
-    ),
-  )
+  const surfaces = useSurfaces()
   const { meshes, lamps, spills } = once(town, 'quarters', () => {
-    const grain = spots()
-    const surface = (
-      kind: Parameters<typeof weathered>[0],
-      first: number,
-      light: number,
-    ) =>
-      weathered(kind, grain, {
-        light,
-        scans: [
-          scan(maps[first], true),
-          scan(maps[first + 1]),
-          scan(maps[first + 2]),
-        ],
-      })
-    const trim = weathered('trim', grain, {})
     const materials = {
-      brick: surface('brick', 0, 1.65),
-      plaster: surface('plaster', 3, 1.05),
-      roof: surface('roof', 6, 1.2),
-      wood: surface('wood', 9, 1.1),
-      trim,
-      detail: trim,
-      glass: windowGlass(grain),
+      brick: surfaces.brick,
+      plaster: surfaces.plaster,
+      roof: surfaces.roof,
+      wood: surfaces.wood,
+      trim: surfaces.trim,
+      glass: surfaces.glass,
+      detail: surfaces.trim,
       signs: new MeshStandardMaterial({ map: signSheet(), roughness: 0.6 }),
     }
     twigs.colorSpace = SRGBColorSpace

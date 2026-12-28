@@ -1,5 +1,6 @@
 import { Builder, shade, tint } from '../../outdoors/builder.ts'
 import type { Tint, Vec } from '../../outdoors/builder'
+import { SCAN_REPEATS_EVERY_M, Wall, pane } from '../../outdoors/wall.ts'
 
 export type Parts = Record<
   | 'wood'
@@ -22,6 +23,31 @@ export const newParts = (): Parts => ({
   glass: new Builder(),
   stone: new Builder(),
 })
+
+export const TILE = SCAN_REPEATS_EVERY_M
+
+export function sheltered<T>(parts: Parts, make: () => T) {
+  const all = Object.values(parts)
+  all.forEach((part) => (part.mark = 0))
+  const made = make()
+  all.forEach((part) => (part.mark = 1))
+  return made
+}
+
+export function windowAt(
+  parts: Parts,
+  [x, y, z]: Vec,
+  [wide, high]: readonly [number, number],
+  facing: number,
+) {
+  const [dx, dz] = [
+    (-Math.cos(facing) * wide) / 2,
+    (Math.sin(facing) * wide) / 2,
+  ]
+  const wall = new Wall([x - dx, z - dz], [x + dx, z + dz], y)
+  const seed = Math.abs(Math.sin(x * 12.9898 + z * 78.233 + y))
+  pane(parts, wall, [0, wide], [0, high], 'framed', seed, 0)
+}
 
 export function turned(
   built: Builder,

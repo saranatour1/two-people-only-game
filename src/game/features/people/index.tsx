@@ -57,7 +57,8 @@ import { useNews } from '../use-news'
 import { useCalling } from './calling'
 import { blocksOf, eggsOut } from './eggs'
 import { ERRAND_SPOTS } from './errand-spots'
-import { bodyOf, theirTime } from './folk'
+import { ARRIVAL, inPark } from '../heidepark/layout'
+import { bodyOf, theirTime, worldNow } from './folk'
 import { COOKIES, useCookies } from './use-cookies'
 import { useLevels } from './use-levels'
 import { useMoments } from './use-moments'
@@ -352,7 +353,9 @@ const usePeople: NonNullable<Feature['use']> = (game) => {
       ? whereSheIs
       : bodyOf(id).sits
         ? 'at the table by the pub'
-        : FOLK[id].where
+        : worldNow(id) === 'park'
+          ? 'at Heide Park'
+          : FOLK[id].where
   const directions = (to: string) =>
     isErrandPlace(to)
       ? `to ${ERRAND_PLACES[to].name}`
@@ -640,7 +643,8 @@ const usePeople: NonNullable<Feature['use']> = (game) => {
               away: (you) => {
                 if (id === 'grandma' && caller !== id && isAtFrontDoor(you))
                   return Infinity
-                const { x, z, sits } = bodyOf(id)
+                const { x, z, sits, rides } = bodyOf(id)
+                if (rides) return Infinity
                 const away = Math.hypot(x - you.x, z - you.z)
                 return sits && isAtTable ? away - ACROSS_TABLE_M : away
               },
@@ -654,7 +658,9 @@ const usePeople: NonNullable<Feature['use']> = (game) => {
   const visit = (id: string) =>
     id !== 'grandma' && bodyOf(id).sits
       ? () => game.go('town', beside(behindRegular(bodyOf(id)), game.outfit))
-      : undefined
+      : worldNow(id) === 'park' && !inPark(walker)
+        ? () => game.go('town', beside(ARRIVAL, game.outfit))
+        : undefined
 
   const goal = errand && (hasIt ? errand.to : (errand.at ?? errand.from))
   const pins: Array<MapPin> = []

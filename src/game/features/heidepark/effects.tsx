@@ -26,17 +26,20 @@ type Drop = (now: number, into: Vector3) => number
 
 const falls = (t: number, up: number) => up * t - 4.9 * t * t
 
+const PER_JET = 14
 function fountainDrops(): Array<Drop> {
   return FOUNTAINS.flatMap(({ x, z, r }, index) => {
     const [cx, cz] = [x - MIDDLE.x, z - MIDDLE.z]
-    const jets = index ? 12 : 9
+    const jets = index ? 18 : 14
     const from = index ? 2.4 : 1.35
     const up = index ? 5.4 : 3.9
-    return Array.from({ length: jets * 9 + 16 }, (_, i): Drop => {
-      const isMiddle = i >= jets * 9
+    return Array.from({ length: jets * PER_JET + 30 }, (_, i): Drop => {
+      const isMiddle = i >= jets * PER_JET
       const angle = ((i % jets) / jets) * Math.PI * 2
       const lasts = isMiddle ? 1.35 : 1.12
-      const offset = isMiddle ? seededDice(i, index) : Math.floor(i / jets) / 9
+      const offset = isMiddle
+        ? seededDice(i, index)
+        : Math.floor(i / jets) / PER_JET
       const far = isMiddle ? 0.25 : r - 0.75
       return (now, into) => {
         const share = (now / 1000 / lasts + offset) % 1
@@ -49,7 +52,7 @@ function fountainDrops(): Array<Drop> {
           ),
           cz + Math.cos(angle) * far * share,
         )
-        return isMiddle ? 0.1 : 0.075
+        return isMiddle ? 0.055 : 0.04
       }
     })
   })
@@ -131,7 +134,7 @@ export function Water() {
       const size = drop(now, spot)
       mesh.setMatrixAt(
         i,
-        matrix.makeScale(size, size * 1.35, size).setPosition(spot),
+        matrix.makeScale(size, size * 1.9, size).setPosition(spot),
       )
     })
     mesh.instanceMatrix.needsUpdate = true
