@@ -72,16 +72,23 @@ export function strung(
 }
 
 export function floodlit(material: MeshStandardMaterial, much = 0.2) {
-  material.onBeforeCompile = (shader) => {
+  const before = material.onBeforeCompile
+  const name = material.customProgramCacheKey()
+  material.onBeforeCompile = (shader, renderer) => {
+    before.call(material, shader, renderer)
+    const isDeclared = 'night' in shader.uniforms
     shader.uniforms.night = night
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform float night;')
+      .replace(
+        '#include <common>',
+        `#include <common>\n${isDeclared ? '' : 'uniform float night;'}`,
+      )
       .replace(
         '#include <emissivemap_fragment>',
         `#include <emissivemap_fragment>
         totalEmissiveRadiance += diffuseColor.rgb * vec3( 1.0, 0.86, 0.68 ) * night * ${much.toFixed(2)};`,
       )
   }
-  material.customProgramCacheKey = () => `heidepark-lit-${much}`
+  material.customProgramCacheKey = () => `${name}-heidepark-lit-${much}`
   return material
 }

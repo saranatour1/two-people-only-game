@@ -1,3 +1,4 @@
+import { STAND } from '../../world/stand-size.ts'
 import type { Block } from '../../world/levels'
 import { WATERS } from '../../../../convex/lib/fishing.ts'
 import type { Water } from '../../../../convex/lib/fishing.ts'
@@ -576,24 +577,38 @@ const FACES = {
   east: Math.PI / 2,
   west: -Math.PI / 2,
 }
-export const STALL = { w: 3.2, d: 2.2 }
-export const STALLS: ReadonlyArray<Placed & { sells: number }> = (
+const FRONT_TO_MIDDLE_M = 0.75
+export const STALL = { w: STAND.width, d: STAND.depth + 0.22 }
+export const STALLS: ReadonlyArray<Placed> = (
   [
-    [-198, 69.6, 'north', 0],
-    [-197.4, 57.4, 'south', 1],
-    [-154, -4.6, 'north', 2],
-    [-104.5, -80, 'west', 3],
-    [-41, -7, 'east', 4],
-    [-14, 7.4, 'north', 0],
-    [-20.5, 11.4, 'north', 5],
-    [63, 30.4, 'north', 2],
-    [104, 23.6, 'north', 3],
-    [48.4, -52.6, 'north', 1],
-    [-30, 113, 'north', 4],
-    [159, 26.6, 'north', 5],
-    [97, 71, 'north', 0],
-  ] satisfies Array<[number, number, keyof typeof FACES, number]>
-).map(([x, z, way, sells]) => ({ ...here(x, z), turn: FACES[way], sells }))
+    [-198, 69.6, 'north'],
+    [-14, 7.4, 'north'],
+    [63, 30.4, 'north'],
+    [159, 26.6, 'north'],
+  ] satisfies Array<[number, number, keyof typeof FACES]>
+).map(([x, z, way]) => {
+  const turn = FACES[way]
+  return {
+    ...here(
+      x + Math.sin(turn) * FRONT_TO_MIDDLE_M,
+      z + Math.cos(turn) * FRONT_TO_MIDDLE_M,
+    ),
+    turn,
+  }
+})
+export const TERRACE: ReadonlyArray<Placed> = [
+  { ...here(-9.8, 8.6), turn: 0.4 },
+  { ...here(-6.2, 8), turn: 1.9 },
+  { ...here(-7.8, 11.6), turn: 2.7 },
+]
+export const PAVED: ReadonlyArray<At & { r: number }> = [
+  ...STALLS.map(({ x, z, turn }) => ({
+    x: x + Math.sin(turn) * 1.4,
+    z: z + Math.cos(turn) * 1.4,
+    r: 4,
+  })),
+  { ...here(-8.4, 8.8), r: 5 },
+]
 export const FOUNTAINS = [
   { ...here(-185.4, 68.6), r: 2 },
   { ...here(-32.6, -9.4), r: 2.4 },
@@ -648,8 +663,8 @@ export const BLOCKS: ReadonlyArray<Block> = [
   ...[...GATEHOUSES, ...HUTS].map(({ x, z, w, d }) => ({ x, z, w, d })),
   ...BOOTHS,
   ...STALLS.map((stall) => ({
-    x: stall.x,
-    z: stall.z,
+    x: stall.x - Math.sin(stall.turn) * FRONT_TO_MIDDLE_M,
+    z: stall.z - Math.cos(stall.turn) * FRONT_TO_MIDDLE_M,
     w: upright(stall) ? STALL.d : STALL.w,
     d: upright(stall) ? STALL.w : STALL.d,
   })),
@@ -667,6 +682,7 @@ const KEPT_CLEAR: ReadonlyArray<Block> = [
   },
   STATION,
   ...LAMPS.map((at) => ({ ...at, w: 0.3, d: 0.3 })),
+  ...TERRACE.map(({ x, z }) => ({ x, z, w: 1.6, d: 1.6 })),
   ...FOUNTAINS.map(({ x, z, r }) => ({ x, z, w: r * 2, d: r * 2 })),
 ]
 const isNearBlock = ({ x, z }: At, room: number) =>
@@ -730,6 +746,25 @@ function furnish(): Array<Furniture> {
   return placed
 }
 export const FURNITURE = furnish()
+export const BENCHES: ReadonlyArray<Placed> = [
+  ...FURNITURE.filter(({ kind }) => kind === 'bench'),
+  ...[PLATFORMS.heidebahnWest, PLATFORMS.heidebahnEast].flatMap(({ x, z }) =>
+    [-3, 3].map((aside) => ({ x: x + 1, z: z + aside, turn: FACES.west })),
+  ),
+]
+const PLANTERS_APART_M = 0.5
+export const PLANTERS: ReadonlyArray<Placed> = FURNITURE.filter(
+  ({ kind }) => kind === 'bed',
+).flatMap(({ x, z, turn }) =>
+  [-PLANTERS_APART_M, PLANTERS_APART_M].map((aside) => ({
+    x: x + Math.cos(turn) * aside,
+    z: z - Math.sin(turn) * aside,
+    turn,
+  })),
+)
+export const BINS: ReadonlyArray<At> = FURNITURE.filter(
+  ({ kind }) => kind === 'bin',
+)
 export function seededDice(x: number, z: number, salt = 0) {
   const value = Math.sin(x * 12.9898 + z * 78.233 + salt * 37.719) * 43758.5453
   return value - Math.floor(value)
@@ -814,3 +849,49 @@ export function parkTrees(): Array<number> {
     }
   return trees
 }
+
+const HEATHER_EVERY_M = 5
+const HEATHER_BESIDE_PATH_M = 0.7
+function heath() {
+  const patches: Array<At & { r: number }> = []
+  for (const { half, line } of PATHS) {
+    let gone = 0
+    line.forEach(([ax, az], i) => {
+      if (!i) return
+      const [bx, bz] = line[i - 1]
+      const long = Math.hypot(ax - bx, az - bz)
+      gone += long
+      if (gone < HEATHER_EVERY_M || long < 0.01) return
+      gone = seededDice(ax, az, 6) * 3
+      for (const side of [-1, 1]) {
+        const dice = (salt: number) => seededDice(ax * side, az, salt)
+        if (dice(7) < 0.4) continue
+        const r = 0.8 + dice(8) * 1.5
+        const out = half + HEATHER_BESIDE_PATH_M + r + dice(9) ** 2 * 6
+        const at = {
+          x: ax - ((az - bz) / long) * side * out,
+          z: az + ((ax - bx) / long) * side * out,
+        }
+        const isFree =
+          inPark(at, -r - 1.5) &&
+          offPath(at) > r + HEATHER_BESIDE_PATH_M - 0.1 &&
+          !isWet(at, r + 0.6) &&
+          distanceTo(RAILWAY, at, true) > r + 1.8 &&
+          !isNearBlock(at, r + 0.6) &&
+          !isNearFishing(at, r + 3) &&
+          !PAVED.some(
+            (one) => Math.hypot(at.x - one.x, at.z - one.z) < one.r + r,
+          ) &&
+          !FENCED.some(
+            (one) => Math.hypot(at.x - one.x, at.z - one.z) < one.r + r,
+          ) &&
+          !FURNITURE.some(
+            ({ x, z }) => Math.hypot(at.x - x, at.z - z) < r + 1.1,
+          )
+        if (isFree) patches.push({ ...at, r })
+      }
+    })
+  }
+  return patches
+}
+export const HEATHER = heath()

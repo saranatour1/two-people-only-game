@@ -1,3 +1,4 @@
+import { HOUSES } from '../features/heidepark/houses.ts'
 import { parkTrees } from '../features/heidepark/layout.ts'
 import { KERB, SHORE, gardened } from '../features/tiergarten/places.ts'
 import { ANNEXES } from './storefront.ts'
@@ -81,6 +82,14 @@ const CELL_M = 16
 const cell = (x: number, z: number) =>
   Math.floor(x / CELL_M) * 4096 + Math.floor(z / CELL_M)
 
+const PARK_HOUSES = HOUSES.map((house) => ({
+  ...house,
+  floors: 1,
+  height: 0,
+  roof: 0,
+  kind: 0,
+}))
+
 function prepare(raw: Raw): Town {
   type Walled = { ring: ReadonlyArray<Point>; building: Building }
   const grid = new Map<number, Array<Walled>>()
@@ -94,9 +103,19 @@ function prepare(raw: Raw): Town {
         else grid.set(key, [{ ring, building }])
       }
   }
-  const buildings = raw.buildings.map((one): Building => {
-    const [outline, floors, height, roof, kind, shops, streets] = one
-    const ring = pairs(outline)
+  const mapped = raw.buildings.map(
+    ([outline, floors, height, roof, kind, shops = [], streets = []]) => ({
+      ring: pairs(outline),
+      floors,
+      height: height / 10,
+      roof,
+      kind,
+      shops,
+      streets,
+    }),
+  )
+  const buildings = [...mapped, ...PARK_HOUSES].map((one): Building => {
+    const { ring, kind } = one
     const { centre } = extent(ring)
     const area =
       ring.reduce((sum, [x, z], index) => {
@@ -107,18 +126,7 @@ function prepare(raw: Raw): Town {
       kind === 1 &&
       Math.hypot(centre[0] + 561, centre[1] - 270) < 14 &&
       area < 400
-    const building = {
-      ring,
-      floors,
-      height: height / 10,
-      roof,
-      kind,
-      shops: shops ?? [],
-      streets: streets ?? [],
-      centre,
-      area,
-      open,
-    }
+    const building = { ...one, centre, area, open }
     if (!open) wallIn({ ring, building })
     return building
   })

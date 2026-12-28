@@ -1,8 +1,9 @@
 import { SHOPS, SHOP_IDS } from '../../../../convex/lib/doner.ts'
 import type { ShopId } from '../../../../convex/lib/doner'
+import { STAND } from '../../world/stand-size.ts'
 import type { Block } from '../../world/levels'
 
-export const FRONT = { width: 3.9, depth: 1.72 } as const
+export const FRONT = STAND
 export const TABLES = [
   { x: -1.35, z: 2.05 },
   { x: 1.35, z: 2.05 },

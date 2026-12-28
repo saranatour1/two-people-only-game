@@ -1,4 +1,4 @@
-import { Vector3 } from 'three'
+import { BoxGeometry, Vector3 } from 'three'
 import type { BufferGeometry } from 'three'
 import { STANDING } from './build.ts'
 import {
@@ -20,7 +20,18 @@ import {
   wildwasserDock,
   windjammerStand,
 } from './fairground.ts'
-import { CENTRES, MIDDLE, PARK } from './layout.ts'
+import { HOUSES } from './houses.ts'
+import {
+  BENCHES,
+  BINS,
+  CENTRES,
+  MIDDLE,
+  PARK,
+  PLANTERS,
+  STALL,
+  STALLS,
+  TERRACE,
+} from './layout.ts'
 import { newParts } from './parts.ts'
 import type { Parts } from './parts.ts'
 import { KETTENFLIEGER } from './rides.ts'
@@ -29,10 +40,8 @@ import {
   bunting,
   fishingDecks,
   fountains,
-  furniture,
   gateTop,
   labelBoards,
-  stalls,
   woodenHead,
 } from './village.ts'
 
@@ -145,8 +154,6 @@ const STILL: Record<string, (parts: Parts) => BufferGeometry | void> = {
   labels: (parts) => void labelBoards(parts),
   head: (parts) => woodenHead(parts, []),
   deck: (parts) => fishingDecks(parts, everywhere),
-  stalls: (parts) => stalls(parts, [], everywhere),
-  furniture: (parts) => furniture(parts, everywhere),
   'kalmar station': kalmarStation,
   'kalmar steel': (parts) => kalmarSteel(parts, []),
   wreck,
@@ -161,8 +168,36 @@ const STILL: Record<string, (parts: Parts) => BufferGeometry | void> = {
   dock: (parts) => wildwasserDock(parts, []),
 }
 
+const standing = [
+  ...HOUSES.map(({ ring: [[west, north], , [east, south]] }) => ({
+    name: 'house',
+    x: (west + east) / 2,
+    z: (north + south) / 2,
+    turn: 0,
+    size: [east - west, south - north],
+  })),
+  ...BENCHES.map((at) => ({ name: 'bench', ...at, size: [1.165, 0.5] })),
+  ...PLANTERS.map((at) => ({ name: 'planter', ...at, size: [0.91, 0.41] })),
+  ...BINS.map((at) => ({ name: 'bin', ...at, turn: 0, size: [0.28, 0.28] })),
+  ...TERRACE.map((at) => ({ name: 'table', ...at, size: [0.7, 1.7] })),
+  ...STALLS.map(({ x, z, turn }) => ({
+    name: 'stand',
+    x: x - Math.sin(turn) * 0.75,
+    z: z - Math.cos(turn) * 0.75,
+    turn,
+    size: [STALL.w, STALL.d],
+  })),
+]
+
 export function drawnPark() {
   const drawn = new Footprint()
+  for (const { name, x, z, turn, size } of standing) {
+    const block = new BoxGeometry(size[0], 2, size[1])
+    block.rotateY(turn)
+    drawn.add(name, block, (at) => {
+      at.add({ x: x - MIDDLE.x, y: 1, z: z - MIDDLE.z })
+    })
+  }
   for (const [name, put] of Object.entries(STILL)) {
     const parts = newParts()
     const extra = put(parts)

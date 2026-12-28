@@ -23,13 +23,12 @@ import {
   COASTER,
   FENCES,
   GATE,
-  GATEHOUSES,
-  HUTS,
   ISLAND,
   LAKES,
   MIDDLE,
   PARK,
   PATHS,
+  PAVED,
   RAILWAY,
   RAPIDS,
   SQUARES,
@@ -37,13 +36,12 @@ import {
   STATION_POSTS,
   seededDice,
 } from './layout.ts'
-import type { House } from './layout'
 import { FLAGPOLES, WOODEN_RAILS } from './solid.ts'
 import { kalmarTrack, nachtflugTrack } from './coasters.ts'
 import { RIDES } from './rides.ts'
 import { GRAIN, UP, beams, box, swept, unit } from './steel.ts'
 import type { Points } from './steel'
-import { newParts } from './parts.ts'
+import { TILE, newParts, sheltered, windowAt } from './parts.ts'
 import type { Parts } from './parts'
 import { CAR, CAR_FLOOR_HEIGHT_M, ROW, frameAt, track } from './track.ts'
 
@@ -96,8 +94,8 @@ function roof(
     ]
     const uv = (_: Vec, index: number) =>
       [
-        index === 1 || index === 2 ? (long * 2) / 2.2 : 0,
-        index > 1 ? slope / 2.2 : 0,
+        index === 1 || index === 2 ? (long * 2) / TILE.roof : 0,
+        index > 1 ? slope / TILE.roof : 0,
       ] as const
     tiles.facing([0, 1, 0], corners(0.12), WHITE, uv)
     wood.facing([0, -1, 0], corners(0), shade(OAK, 0.8), uv)
@@ -117,80 +115,6 @@ function roof(
   )
 }
 
-function house(parts: Parts, { x, z, w, d, walls, rise }: House) {
-  const { brick, plaster, wood, glass, plain } = parts
-  const sill = Math.min(1, walls * 0.3)
-  brick.box([x, 0, z], [w, sill, d], 0, WHITE, 1.6)
-  plaster.box([x, sill, z], [w - 0.08, walls - sill, d - 0.08], 0, CREAM, 2.4)
-  for (const end of [-1, 1]) {
-    const face = x + end * (w / 2 - 0.04)
-    plaster.facing(
-      [end, 0, 0],
-      [
-        [face, walls, z - d / 2],
-        [face, walls, z + d / 2],
-        [face, walls + rise, z],
-      ],
-      CREAM,
-      ([, y, pz]) => [pz / 2.4, y / 2.4],
-    )
-    const out = x + end * (w / 2 - 0.01)
-    const beam = (a: [number, number], b: [number, number]) =>
-      wood.bar([out, a[1], z + a[0]], [out, b[1], z + b[0]], 0.17, OAK)
-    const half = d / 2 - 0.08
-    for (const y of [sill + 0.05, walls]) beam([-half, y], [half, y])
-    const posts = 4
-    for (let i = 0; i <= posts; i++) {
-      const at = -half + (i / posts) * half * 2
-      beam([at, sill], [at, walls])
-      const top = walls + rise * (1 - Math.abs(at) / (d / 2)) - 0.1
-      if (Math.abs(at) < half - 0.1) beam([at, walls], [at, top])
-    }
-    beam([-half, sill], [-half / 2, walls])
-    beam([half, sill], [half / 2, walls])
-    beam([-half * 0.5, walls + rise * 0.48], [half * 0.5, walls + rise * 0.48])
-    for (const [aside, y] of [
-      [-half * 0.25, sill + (walls - sill) * 0.55],
-      [half * 0.25, sill + (walls - sill) * 0.55],
-    ]) {
-      const size = half * 0.36
-      plain.box(
-        [out, y - size, z + aside],
-        [0.1, size * 2, size * 1.1],
-        0,
-        CREAM,
-      )
-      glass.box(
-        [out + end * 0.03, y - size * 0.86, z + aside],
-        [0.1, size * 1.72, size * 0.84],
-        0,
-        WHITE,
-      )
-    }
-  }
-  for (const side of [-1, 1]) {
-    const out = z + side * (d / 2 - 0.01)
-    const beam = (a: [number, number], b: [number, number]) =>
-      wood.bar([x + a[0], a[1], out], [x + b[0], b[1], out], 0.17, OAK)
-    const half = w / 2 - 0.08
-    for (const y of [sill + 0.05, (sill + walls) / 2, walls - 0.08])
-      beam([-half, y], [half, y])
-    for (let i = 0; i <= 4; i++) {
-      const at = -half + (i / 4) * half * 2
-      beam([at, sill], [at, walls])
-    }
-  }
-  roof(parts, {
-    x,
-    z,
-    w: w + 0.9,
-    d: d + 1.1,
-    low: walls - (rise * 0.55) / (d / 2),
-    rise: rise * (1 + 0.55 / (d / 2)),
-    ridge: 'x',
-  })
-}
-
 function fence({ plain, brick }: Parts, from: Vec, to: Vec) {
   const long = Math.hypot(to[0] - from[0], to[2] - from[2])
   const count = Math.ceil(long / 5)
@@ -200,7 +124,7 @@ function fence({ plain, brick }: Parts, from: Vec, to: Vec) {
     from[2] + (to[2] - from[2]) * share,
   ]
   for (let i = 0; i <= count; i++) {
-    brick.box(at(i / count, 0), [0.4, 1.75, 0.4], 0, WHITE, 1.6)
+    brick.box(at(i / count, 0), [0.4, 1.75, 0.4], 0, WHITE, TILE.brick)
     plain.box(at(i / count, 1.75), [0.5, 0.08, 0.5], 0, IRON)
   }
   for (const y of [0.25, 1.5]) plain.bar(at(0, y), at(1, y), 0.05, IRON)
@@ -227,7 +151,6 @@ const FLAGS = ['#c8372f', '#f0b429', '#2f7f86', '#7a3f73']
 function gate(parts: Parts) {
   const { wood, plain } = parts
   const { x, z } = closer(GATE)
-  for (const one of GATEHOUSES) house(parts, closer(one))
   const reach = GATE.half + 0.3
   for (const y of [
     SIGN.y - SIGN.high / 2 - 0.14,
@@ -243,13 +166,28 @@ function gate(parts: Parts) {
       GRAIN,
     )
   for (const [index, booth] of BOOTHS.map(closer).entries()) {
-    parts.brick.box([booth.x, 0, booth.z], [booth.w, 1, booth.d], 0, WHITE, 1.6)
-    parts.glass.box(
-      [booth.x, 1, booth.z],
-      [booth.w - 0.1, 1.1, booth.d - 0.1],
+    parts.brick.box(
+      [booth.x, 0, booth.z],
+      [booth.w, 1, booth.d],
       0,
       WHITE,
+      TILE.brick,
     )
+    for (const side of [-1, 1]) {
+      const [out, along] = [booth.w / 2 - 0.05, booth.d / 2 - 0.05]
+      windowAt(
+        parts,
+        [booth.x + side * out, 1, booth.z],
+        [booth.d - 0.1, 1.1],
+        (side * Math.PI) / 2,
+      )
+      windowAt(
+        parts,
+        [booth.x, 1, booth.z + side * along],
+        [booth.w - 0.1, 1.1],
+        side > 0 ? 0 : Math.PI,
+      )
+    }
     plain.box(
       [booth.x, 2.1, booth.z],
       [booth.w + 0.6, 0.14, booth.d + 0.5],
@@ -308,7 +246,18 @@ function station(parts: Parts) {
     rise: 2.6,
     ridge: 'z',
   })
-  plain.box([middle - 1.05, 0, z], [0.16, 0.05, d], 0, tint('#f0b429'))
+  const west = x - w / 2
+  const edge = middle - 1.05
+  sheltered(parts, () => {
+    wood.box(
+      [(west + edge) / 2, 0, z],
+      [edge - west, 0.04, d],
+      0,
+      shade(PALE, 0.75),
+      GRAIN,
+    )
+    plain.box([edge, 0, z], [0.16, 0.05, d], 0, tint('#f0b429'))
+  })
 }
 
 const outer = ({ wood }: Parts) =>
@@ -610,10 +559,7 @@ function board({ wood }: Parts) {
       GRAIN,
     )
 }
-const huts = (parts: Parts) => {
-  for (const hut of HUTS) house(parts, closer(hut))
-}
-export const STANDING = { gate, huts, station, shores, board, outer }
+export const STANDING = { gate, station, shores, board, outer }
 
 export function build() {
   const parts = newParts()
@@ -705,7 +651,7 @@ export function groundMask() {
     pen.stroke()
   }
   pen.fillStyle = '#00ff00'
-  for (const { x, z, r } of SQUARES) {
+  for (const { x, z, r } of [...SQUARES, ...PAVED]) {
     pen.beginPath()
     pen.arc(x, z, r, 0, Math.PI * 2)
     pen.fill()

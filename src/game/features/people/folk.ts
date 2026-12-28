@@ -1,6 +1,9 @@
 import { serverNow } from '../../clock'
 import { WINDOW } from './grandma'
-import { whereabouts } from './routes'
+import { placeIn, worldOf } from './outings'
+import type { World } from './outings'
+import { rideTime } from '../heidepark/clock'
+import { watcher } from '../../outdoors/viewer'
 import type { Whereabouts } from './routes'
 
 export type Speech = {
@@ -21,8 +24,41 @@ type Body = Whereabouts & {
 const bodies = new Map<string, Body>()
 const now = () => serverNow() / 1000
 
+const UNSEEN_BEYOND_M = 60
+const STEPS_ON_M = 25
+const worlds = new Map<string, World>()
+const isUnseen = (place: { x: number; z: number } | null) => {
+  if (!place) return true
+  const you = watcher()
+  return Math.hypot(place.x - you.x, place.z - you.z) > UNSEEN_BEYOND_M
+}
+export function worldNow(id: string): World {
+  const wanted = worldOf(id, now())
+  const last = worlds.get(id) ?? wanted
+  const goes =
+    wanted === last ||
+    (isUnseen(placeIn(last, id, now())) && isUnseen(placeIn(wanted, id, now())))
+  const world = goes ? wanted : last
+  worlds.set(id, world)
+  return world
+}
+function placeNow(id: string, late: number) {
+  const world = worldNow(id)
+  if (world === 'town') return placeIn(world, id, now() - late)
+  const seconds = rideTime() / 1000
+  const punctual = placeIn(world, id, seconds)
+  if (!late) return punctual
+  const behind = placeIn(world, id, seconds - late)
+  if (!behind || !punctual) return punctual
+  const isRiding = Boolean(behind.rides)
+  const missesTheRide =
+    Boolean(punctual.rides) &&
+    Math.hypot(behind.x - punctual.x, behind.z - punctual.z) > STEPS_ON_M
+  return isRiding || (punctual.rides && !missesTheRide) ? punctual : behind
+}
+
 function onTime(id: string): Body {
-  const place = whereabouts(id, now()) ?? {
+  const place = placeNow(id, 0) ?? {
     ...WINDOW.below,
     turn: 0,
     speed: 0,
@@ -41,6 +77,12 @@ function onTime(id: string): Body {
 export const bodyOf = (id: string): Body => bodies.get(id) ?? onTime(id)
 
 const CATCHES_UP_PER_S = 0.5
+const NOWHERE_ELSE = {
+  sits: false,
+  isExpected: false,
+  floor: undefined,
+  rides: undefined,
+}
 
 const WAITS_AT_MOST_S = 40
 
@@ -74,7 +116,8 @@ export function liveOn(
   }
   const catchUp = Math.min(body.late, seconds * CATCHES_UP_PER_S)
   body.late -= catchUp
-  Object.assign(body, whereabouts(id, now() - body.late))
+  Object.assign(body, NOWHERE_ELSE, placeNow(id, body.late))
+  if (body.rides) body.late = 0
   if (catchUp) body.speed *= 1 + CATCHES_UP_PER_S
   return Object.assign(body, { waits })
 }

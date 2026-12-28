@@ -8,7 +8,7 @@ import {
 } from 'three'
 import type { Texture, WebGLProgramParametersWithUniforms } from 'three'
 import { awake, night } from './hour'
-import { underSnow } from './snow'
+import { UNLESS_SHELTERED, underSnow } from './snow'
 
 export function spots() {
   const size = 128
@@ -147,7 +147,7 @@ export function weathered(
       )
   }
   material.customProgramCacheKey = () => `weathered-${kind}`
-  return underSnow(material)
+  return underSnow(material, UNLESS_SHELTERED)
 }
 
 export function windowGlass(grain: Texture) {

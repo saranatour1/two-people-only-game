@@ -3,7 +3,14 @@ import type { Point, Town } from './town'
 import { inPark, isWet } from '../features/heidepark/layout'
 import { bumps } from '../features/heidepark/solid'
 import { isWithin } from './places'
-import { inLoose, parked, touches } from './obstacles'
+import {
+  HALF_BENCH,
+  HALF_PLANTER,
+  HALF_TABLE,
+  inLoose,
+  parked,
+  touches,
+} from './obstacles'
 import type { Obstacle } from './obstacles'
 import { CANOPY_POSTS, LAMP_POSTS, STORE_FRONT } from './storefront'
 import { PLANTERS, CAFE_TABLES, away, trainStop } from './streetlife'
@@ -17,9 +24,6 @@ const AROUND_PERSON = [0, 1, 2, 3, 4, 5, 6, 7].map((step) => {
   ] as const
 })
 
-const HALF_TABLE = { wide: 0.36, long: 0.86 }
-const HALF_BENCH = { wide: 0.58, long: 0.25 }
-const HALF_PLANTER = { wide: 0.46, long: 0.21 }
 const SHELTERS: ReadonlyArray<Obstacle> = [
   [-577.3, 255.3],
   [-563.8, 258.9],

@@ -1,14 +1,21 @@
-import { touches } from '../../outdoors/obstacles.ts'
+import {
+  HALF_BENCH,
+  HALF_PLANTER,
+  HALF_TABLE,
+  touches,
+} from '../../outdoors/obstacles.ts'
 import type { Obstacle } from '../../outdoors/obstacles.ts'
 import { kalmarTrack } from './coasters.ts'
 import type { Course } from './course.ts'
 import {
+  BENCHES,
+  BINS,
   BLOCKS,
   BOARD,
   CENTRES,
   FENCES,
   FOUNTAINS,
-  FURNITURE,
+  PLANTERS,
   GATE,
   LAMPS,
   MIDDLE,
@@ -16,11 +23,10 @@ import {
   NACHTFLUG_YARD,
   PARK,
   PLATFORMS,
-  STALL,
-  STALLS,
   STATION,
   SQUARES,
   STATION_POSTS,
+  TERRACE,
   TRACKS,
 } from './layout.ts'
 
@@ -308,11 +314,13 @@ const LOW_TRACK_M = 1.9
 const lowTrack = ({ spots }: Course): Line =>
   spots.filter(({ y }) => y < LOW_TRACK_M).map(({ x, z }) => [x, z] as const)
 
-const FURNITURE_SIZE = {
-  bench: { wide: 0.82, long: 0.3 },
-  bed: { wide: 1.16, long: 0.46 },
+const TRUNK = {
+  lamp: 0.14,
+  pole: 0.12,
+  sign: 0.13,
+  bin: 0.2,
+  balloons: 0.3,
 }
-const TRUNK = { lamp: 0.14, pole: 0.12, sign: 0.13, bin: 0.28, balloons: 0.3 }
 
 function boxes(): Array<Obstacle> {
   const { riesenrad: wheelYard, windjammer: shipYard } = YARDS
@@ -350,10 +358,14 @@ function boxes(): Array<Obstacle> {
     ...walls([lowTrack(kalmarTrack())], 0.95)
       .filter(({ long }) => long < 2)
       .map((one) => ({ ...one, long: one.long + 0.3 })),
-    ...FURNITURE.map(near).flatMap(({ kind, turn, ...at }) =>
-      kind === 'bin'
-        ? []
-        : [grown({ x: at.x, z: at.z }, FURNITURE_SIZE[kind], turn)],
+    ...BENCHES.map(near).map(({ x, z, turn }) =>
+      grown({ x, z }, HALF_BENCH, turn),
+    ),
+    ...PLANTERS.map(near).map(({ x, z, turn }) =>
+      grown({ x, z }, HALF_PLANTER, turn),
+    ),
+    ...TERRACE.map(near).map(({ x, z, turn }) =>
+      grown({ x, z }, HALF_TABLE, turn),
     ),
     grown(near(BOARD), { wide: 1.6, long: 0.14 }, BOARD.turn),
     grown({ x: WHEEL_AT.x, z: WHEEL_AT.z }, { wide: 2.05, long: 0.65 }),
@@ -366,17 +378,6 @@ function boxes(): Array<Obstacle> {
         grown({ x: at.x + dx, z: at.z + 2.1 }, { wide: 0.3, long: 0.3 }),
       ),
     ),
-    ...[heidebahnWest, heidebahnEast]
-      .map(near)
-      .flatMap((halt) =>
-        [-3, 3].map((dz) =>
-          grown(
-            { x: halt.x + 1, z: halt.z + dz },
-            FURNITURE_SIZE.bench,
-            -Math.PI / 2,
-          ),
-        ),
-      ),
   ]
 }
 
@@ -403,7 +404,6 @@ function rounds(): Array<Post> {
     ...posts(RUINS, 0.5),
     ...KALMAR_SUPPORTS,
     ROCK,
-    ...posts(STALLS.map(near).map(barrelOf), 0.31),
     ...posts(
       [-1, 1].map((side) =>
         near({ x: GATE.x, z: GATE.z + side * (GATE.half - 0.05) }),
@@ -419,10 +419,7 @@ function rounds(): Array<Post> {
       RIDE_SIGNS.filter((one) => one.posts).flatMap(signPosts),
       TRUNK.sign,
     ),
-    ...posts(
-      FURNITURE.filter(({ kind }) => kind === 'bin').map(near),
-      TRUNK.bin,
-    ),
+    ...posts(BINS.map(near), TRUNK.bin),
   ]
 }
 
@@ -435,14 +432,6 @@ const KALMAR_SUPPORTS: ReadonlyArray<Post> = [
   { x: 134.8, z: 2.8, r: 0.55 },
 ]
 const ROCK: Post = { x: 17, z: -1.8, r: 1 }
-export const barrelOf = ({ x, z, turn }: At & { turn: number }): At => {
-  const [aside, ahead] = [STALL.w / 2 + 0.55, STALL.d / 2 - 0.2]
-  return {
-    x: x + Math.cos(turn) * aside + Math.sin(turn) * ahead,
-    z: z - Math.sin(turn) * aside + Math.cos(turn) * ahead,
-  }
-}
-
 const CELL_M = 4
 const key = (column: number, row: number) => column * 4096 + row
 type Cell = { boxes: Array<Obstacle>; rounds: Array<Post> }

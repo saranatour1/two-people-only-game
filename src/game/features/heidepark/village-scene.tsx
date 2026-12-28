@@ -9,7 +9,6 @@ import {
 } from 'three'
 import type { Vec } from '../../outdoors/builder'
 import { night } from '../../outdoors/hour'
-import { Crowd } from './crowd'
 import { Embers, Fireworks, Water } from './effects'
 import { MIDDLE } from './layout'
 import type { Parts } from './parts'
@@ -20,11 +19,9 @@ import {
   bunting,
   fishingDecks,
   fountains,
-  furniture,
   gateTop,
   labelBoards,
   labelPicture,
-  stalls,
   woodenHead,
 } from './village'
 
@@ -65,9 +62,7 @@ export function Village({ materials }: { materials: Materials }) {
         within: SEEN.details,
         group: site(
           materials,
-          (parts: Parts, bulbs: Array<Vec>) => {
-            stalls(parts, bulbs, has)
-            furniture(parts, has)
+          (parts: Parts) => {
             fishingDecks(parts, has)
           },
           0.075,
@@ -119,7 +114,6 @@ export function Village({ materials }: { materials: Materials }) {
         <primitive key={i} object={group} />
       ))}
       <mesh geometry={letters} material={ink} />
-      <Crowd />
       <Water />
       <Embers />
       <Fireworks />

@@ -3,7 +3,16 @@ import type { Tint, Vec } from '../../outdoors/builder'
 import { kalmarTrack, nachtflugTrack } from './coasters.ts'
 import { MIDDLE, PLATFORMS, WRECK, offPath } from './layout.ts'
 import { RAILINGS, TOWERS } from './solid.ts'
-import { PAINT, ball, railing, striped, turned } from './parts.ts'
+import {
+  PAINT,
+  TILE,
+  ball,
+  railing,
+  sheltered,
+  striped,
+  turned,
+  windowAt,
+} from './parts.ts'
 import type { Parts } from './parts'
 import { KALMAR, NACHTFLUG } from './rides.ts'
 import { GRAIN, steelTrack } from './steel.ts'
@@ -56,12 +65,14 @@ export function kalmarStation(parts: Parts) {
   const [west, east] = [x - w / 2, x + w / 2]
   const [north, south] = [z - d / 2, z + d / 2]
   const far = -0.4
-  wood.box([x, 0, z], [w, 0.1, d], 0, shade(pale, 0.8), GRAIN)
-  plain.box([x, 0.1, north + 0.15], [w, 0.02, 0.18], 0, gold)
+  sheltered(parts, () => {
+    wood.box([x, 0, z], [w, 0.1, d], 0, shade(pale, 0.8), GRAIN)
+    plain.box([x, 0.1, north + 0.15], [w, 0.02, 0.18], 0, gold)
+  })
   for (const px of [west + 0.4, x - 3, x + 3, east - 0.4])
     for (const pz of [far, south - 0.4]) {
       wood.box([px, 0, pz], [0.34, 4.6, 0.34], 0, oak, GRAIN)
-      brick.box([px, 0, pz], [0.6, 0.8, 0.6], 0, white, 1.6)
+      brick.box([px, 0, pz], [0.6, 0.8, 0.6], 0, white, TILE.brick)
       for (const way of [-1, 1])
         wood.bar([px, 3.4, pz], [px + way * 1.1, 4.5, pz], 0.16, oak)
     }
@@ -393,16 +404,18 @@ export function nachtflugRow(isFirst: boolean) {
 }
 
 export function nachtflugStation(parts: Parts) {
-  const { wood, brick, tiles, plaster, glass, plain } = parts
+  const { wood, brick, tiles, plaster, plain } = parts
   const { x, z, w, d } = near(PLATFORMS.nachtflug)
   const track = nachtflugTrack().spots[0].z
   const [north, south] = [track - 3.6, z + d / 2]
   const [west, east] = [x - w / 2 - 1, x + w / 2 + 1]
-  wood.box([x, 0, z], [w, 0.1, d], 0, shade(pale, 0.7), GRAIN)
-  plain.box([x, 0.1, z - d / 2 + 0.16], [w, 0.02, 0.18], 0, gold)
-  const wall = (at: Vec, size: Vec) => brick.box(at, size, 0, white, 1.6)
+  sheltered(parts, () => {
+    wood.box([x, 0, z], [w, 0.1, d], 0, shade(pale, 0.7), GRAIN)
+    plain.box([x, 0.1, z - d / 2 + 0.16], [w, 0.02, 0.18], 0, gold)
+  })
+  const wall = (at: Vec, size: Vec) => brick.box(at, size, 0, white, TILE.brick)
   wall([x, 0, north], [east - west, 2.2, 0.5])
-  plaster.box([x, 2.2, north], [east - west, 2.6, 0.42], 0, cream, 2.4)
+  plaster.box([x, 2.2, north], [east - west, 2.6, 0.42], 0, cream, TILE.plaster)
   for (let i = 0; i <= 10; i++) {
     const px = west + (i / 10) * (east - west)
     for (const side of [-0.23, 0.23])
@@ -420,7 +433,7 @@ export function nachtflugStation(parts: Parts) {
     for (const side of [-0.23, 0.23])
       wood.bar([west, y, north + side], [east, y, north + side], 0.2, oak)
   for (const px of [west + 0.5, x - 4, x + 4, east - 0.5]) {
-    brick.box([px, 0, south - 0.3], [0.7, 3, 0.7], 0, white, 1.6)
+    brick.box([px, 0, south - 0.3], [0.7, 3, 0.7], 0, white, TILE.brick)
     wood.box([px, 3, south - 0.3], [0.3, 1.8, 0.3], 0, oak, GRAIN)
     for (const way of [-1, 1])
       wood.bar(
@@ -443,7 +456,10 @@ export function nachtflugStation(parts: Parts) {
       [a + 2.6, 4.7 + high, middle],
     ]
     const uv = (_: Vec, i: number) =>
-      [i === 1 || i === 2 ? (b - a) / 2.2 : 0, i > 1 ? 3.4 : 0] as const
+      [
+        i === 1 || i === 2 ? (b - a) / TILE.roof : 0,
+        i > 1 ? 7.4 / TILE.roof : 0,
+      ] as const
     tiles.facing([0, 1, 0], corners, slate, uv)
     wood.facing(
       [0, -1, 0],
@@ -463,7 +479,7 @@ export function nachtflugStation(parts: Parts) {
         [inward, 4.7 + high, middle],
       ],
       slate,
-      ([, y, pz]) => [pz / 2.2, y / 2.2],
+      ([, y, pz]) => [pz / TILE.roof, y / TILE.roof],
     )
   tiles.pipe(
     [a + 2.6, 4.75 + high, middle],
@@ -473,16 +489,17 @@ export function nachtflugStation(parts: Parts) {
   )
   for (const one of TOWERS) tower(parts, [one.x, 0, one.z], one.r, one.high)
   for (const px of [x - 7, x, x + 7])
-    glass.box([px, 3.1, north + 0.3], [0.9, 1.2, 0.08], 0, white)
+    windowAt(parts, [px, 3.1, north + 0.28], [0.9, 1.2], 0)
 }
 
 export function tower(
-  { brick, tiles, wood, glass, gloss }: Parts,
+  parts: Parts,
   [x, y, z]: Vec,
   r: number,
   high: number,
   roof: Tint = slate,
 ) {
+  const { brick, tiles, wood, gloss } = parts
   const sides = 14
   brick.pipe([x, y, z], [x, y + high, z], [r * 1.06, r], white, { sides })
   brick.pipe([x, y + high - 0.9, z], [x, y + high, z], [r, r * 1.16], white, {
@@ -522,11 +539,15 @@ export function tower(
   for (let i = 0; i < 4; i++) {
     const angle = (i / 4) * Math.PI * 2 + 0.4
     for (const up of [high * 0.45, high * 0.78])
-      glass.box(
-        [x + Math.sin(angle) * r, y + up, z + Math.cos(angle) * r],
-        [0.42, 0.9, 0.16],
+      windowAt(
+        parts,
+        [
+          x + Math.sin(angle) * r * 1.07,
+          y + up,
+          z + Math.cos(angle) * r * 1.07,
+        ],
+        [0.46, 0.9],
         angle,
-        white,
       )
   }
 }

@@ -1,10 +1,12 @@
 import { asset } from '~/assets'
 import { useFrame, useLoader } from '@react-three/fiber'
-import { useMemo } from 'react'
+import { useCallback, useMemo } from 'react'
 import {
+  BufferGeometry,
   Color,
   CylinderGeometry,
   DoubleSide,
+  Float32BufferAttribute,
   InstancedMesh,
   Matrix4,
   MeshStandardMaterial,
@@ -14,7 +16,7 @@ import {
   Vector2,
   Vector3,
 } from 'three'
-import type { BufferGeometry, Material, Mesh, Texture } from 'three'
+import type { Material, Mesh, Texture } from 'three'
 import { PictureLoader } from '../world/pictures'
 import { useModel } from '../world/real'
 import { Builder, shade, tint } from './builder'
@@ -207,10 +209,10 @@ export const PLANTERS: ReadonlyArray<Put> = [
   [20, 47.4, 0.1],
 ]
 
-function parasols() {
+function parasols(tables: ReadonlyArray<Put>) {
   const cloth = new Builder()
   const cream = tint('#efe4c8')
-  for (const [x, z, turn] of CAFE_TABLES) {
+  for (const [x, z, turn] of tables) {
     const sides = 8
     const rim = (index: number, radius: number, y: number): Vec => {
       const angle = turn + (index / sides) * Math.PI * 2
@@ -260,7 +262,7 @@ export function trainStop(town: Town) {
 }
 
 function works(town: Town) {
-  const built = parasols()
+  const built = parasols(CAFE_TABLES)
   const stone = tint('#a39c90')
   for (let i = 0; i < town.edging.length; i += 4) {
     const [ax, az, bx, bz] = town.edging.slice(i, i + 4)
@@ -406,42 +408,202 @@ function repeating(picture: Texture, colour = false) {
   return copy
 }
 
-function greenery() {
+type Leafy = {
+  at: (
+    index: number,
+    dice: (salt: number) => number,
+  ) => readonly [x: number, y: number, z: number, size: number]
+  count: number
+  leaf: string
+  bloom: string
+  blooms: number
+}
+
+function leafCards(
+  into: Builder,
+  seed: number,
+  { at, count, leaf, bloom, blooms }: Leafy,
+) {
+  for (let i = 0; i < count; i++) {
+    const dice = (salt: number) => chance(seed, i, salt)
+    const [x, y, z, size] = at(i, dice)
+    const spin = dice(4) * 6.28
+    const lean = (dice(5) - 0.5) * 1.4
+    const corner = (a: number, b: number): Vec => [
+      x + (Math.cos(spin) * a + Math.sin(spin) * b * lean) * size,
+      y + b * size,
+      z + (Math.sin(spin) * a - Math.cos(spin) * b * lean) * size,
+    ]
+    into.face(
+      [corner(-1, -1), corner(1, -1), corner(1, 1), corner(-1, 1)],
+      tint(dice(7) > 1 - blooms ? bloom : leaf),
+      (_, index) => [index === 1 || index === 2 ? 1 : 0, index > 1 ? 1 : 0],
+    )
+  }
+}
+
+function greenery(planters: ReadonlyArray<Put>) {
   const leaves = new Builder()
-  for (const [x, z, turn] of PLANTERS)
-    for (let i = 0; i < 46; i++) {
-      const along = (chance(x, i, 1) - 0.5) * 1.05
-      const across = (chance(x, i, 2) - 0.5) * 0.3
-      const size = 0.16 + chance(x, i, 3) * 0.12
-      const spin = chance(x, i, 4) * 6.28
-      const lean = (chance(x, i, 5) - 0.5) * 1.4
-      const [cx, cz] = [
-        x + along * Math.cos(turn) + across * Math.sin(turn),
-        z - along * Math.sin(turn) + across * Math.cos(turn),
-      ]
-      const y = 0.52 + chance(x, i, 6) * 0.28
-      const corner = (a: number, b: number): Vec => [
-        cx + (Math.cos(spin) * a + Math.sin(spin) * b * lean) * size,
-        y + b * size,
-        cz + (Math.sin(spin) * a - Math.cos(spin) * b * lean) * size,
-      ]
-      const bloom = chance(x, i, 7) > 0.8
-      leaves.face(
-        [corner(-1, -1), corner(1, -1), corner(1, 1), corner(-1, 1)],
-        tint(bloom ? '#ff9fb4' : '#a9c97a'),
-        (_, index) => [index === 1 || index === 2 ? 1 : 0, index > 1 ? 1 : 0],
-      )
-    }
+  for (const [x, z, turn] of planters)
+    leafCards(leaves, x, {
+      count: 46,
+      leaf: '#a9c97a',
+      bloom: '#ff9fb4',
+      blooms: 0.2,
+      at: (_, dice) => {
+        const along = (dice(1) - 0.5) * 1.05
+        const across = (dice(2) - 0.5) * 0.3
+        return [
+          x + along * Math.cos(turn) + across * Math.sin(turn),
+          0.52 + dice(6) * 0.28,
+          z - along * Math.sin(turn) + across * Math.cos(turn),
+          0.16 + dice(3) * 0.12,
+        ]
+      },
+    })
   return leaves.geometry()
 }
 
+const SPRIGS_PER_M2 = 85
+const HEATHER = {
+  stem: tint('#4a5a2c'),
+  blooms: ['#b65cc0', '#9a4aa8', '#d08ad0', '#c56fb4', '#7f8f45'].map((hex) =>
+    tint(hex),
+  ),
+}
+function heather(patches: ReadonlyArray<{ x: number; z: number; r: number }>) {
+  const position: Array<number> = []
+  const color: Array<number> = []
+  for (const { x, z, r } of patches)
+    for (let i = 0; i < SPRIGS_PER_M2 * r * r * Math.PI; i++) {
+      const dice = (salt: number) => chance(x + z, i, salt)
+      const far = Math.sqrt(dice(1))
+      const edge = 1 + 0.18 * Math.sin(dice(2) * 6.28 * 3 + x)
+      const way = dice(2) * 6.28
+      const [px, pz] = [
+        x + Math.sin(way) * far * r * edge,
+        z + Math.cos(way) * far * r * edge,
+      ]
+      const turn = dice(3) * 3.14
+      const high = (0.2 + dice(4) * 0.18) * (1.15 - far * 0.5)
+      const wide = 0.028 + dice(5) * 0.022
+      const [dx, dz] = [Math.cos(turn) * wide, Math.sin(turn) * wide]
+      const lean = [(dice(6) - 0.5) * 0.16, (dice(7) - 0.5) * 0.16]
+      position.push(px + dx, 0.02, pz + dz, px - dx, 0.02, pz - dz)
+      position.push(px + lean[0], high, pz + lean[1])
+      const { stem, blooms } = HEATHER
+      const bloom = shade(
+        blooms[Math.floor(dice(8) ** 1.4 * blooms.length)],
+        0.55 + dice(9) * 0.5,
+      )
+      color.push(...stem, ...shade(bloom, 0.75), ...bloom)
+    }
+  const geometry = new BufferGeometry()
+  geometry.setAttribute('position', new Float32BufferAttribute(position, 3))
+  geometry.setAttribute('color', new Float32BufferAttribute(color, 3))
+  geometry.setAttribute(
+    'normal',
+    new Float32BufferAttribute(
+      position.map((_, at) => (at % 3 === 1 ? 1 : 0)),
+      3,
+    ),
+  )
+  return geometry
+}
+
+function useLeaves(make: () => BufferGeometry) {
+  const twigs = useLoader(PictureLoader, asset('/soltau/twigs.webp'))
+  return useMemo(
+    () =>
+      many(
+        make(),
+        new MeshStandardMaterial({
+          vertexColors: true,
+          color: new Color(2, 2, 2),
+          map: twigs,
+          alphaTest: 0.4,
+          side: DoubleSide,
+          roughness: 1,
+        }),
+        [[0, 0, 0]],
+      ),
+    [make, twigs],
+  )
+}
+
+export function Heather({
+  patches,
+}: {
+  patches: ReadonlyArray<{ x: number; z: number; r: number }>
+}) {
+  const plants = useMemo(
+    () =>
+      many(
+        heather(patches),
+        new MeshStandardMaterial({
+          vertexColors: true,
+          side: DoubleSide,
+          roughness: 1,
+        }),
+        [[0, 0, 0]],
+      ),
+    [patches],
+  )
+  plants.castShadow = false
+  return <primitive object={plants} />
+}
+
+export function CafeTables({ spots }: { spots: ReadonlyArray<Put> }) {
+  const cloth = useMemo(
+    () =>
+      many(
+        parasols(spots).geometry(),
+        new MeshStandardMaterial({ vertexColors: true, roughness: 0.62 }),
+        [[0, 0, 0]],
+      ),
+    [spots],
+  )
+  return (
+    <>
+      <primitive object={cloth} />
+      <Scatter name="cafe-set" spots={spots} />
+    </>
+  )
+}
+
+export function Planters({ spots }: { spots: ReadonlyArray<Put> }) {
+  const plants = useLeaves(useCallback(() => greenery(spots), [spots]))
+  return (
+    <>
+      <primitive object={plants} />
+      <Scatter name="planter" spots={spots} />
+    </>
+  )
+}
+
+export function Bins({ spots }: { spots: ReadonlyArray<Put> }) {
+  const bins = useMemo(
+    () =>
+      many(
+        new CylinderGeometry(0.2, 0.17, 0.85, 14).translate(0, 0.43, 0),
+        new MeshStandardMaterial({
+          color: '#3d4a45',
+          roughness: 0.5,
+          metalness: 0.4,
+        }),
+        spots,
+      ),
+    [spots],
+  )
+  return <primitive object={bins} />
+}
+
 export function Streetlife({ town }: { town: Town }) {
-  const [twigs, stones, bumps] = useLoader(PictureLoader, [
-    asset('/soltau/twigs.webp'),
+  const [stones, bumps] = useLoader(PictureLoader, [
     asset('/textures/asphalt-color.webp'),
     asset('/textures/asphalt-normal.webp'),
   ])
-  const { meshes, lamps, benches } = once(town, 'streets', () => {
+  const { meshes, lamps, benches, bins } = once(town, 'streets', () => {
     const { built, sleepers, gravel } = works(town)
     const paint = new MeshStandardMaterial({
       vertexColors: true,
@@ -462,35 +624,8 @@ export function Streetlife({ town }: { town: Town }) {
       [[0, 0, 0]],
     )
     ballast.castShadow = false
-    const plants = many(
-      greenery(),
-      new MeshStandardMaterial({
-        vertexColors: true,
-        color: new Color(2, 2, 2),
-        map: twigs,
-        alphaTest: 0.4,
-        side: DoubleSide,
-        roughness: 1,
-      }),
-      [[0, 0, 0]],
-    )
-    const bins = many(
-      new CylinderGeometry(0.2, 0.17, 0.85, 14).translate(0, 0.43, 0),
-      new MeshStandardMaterial({
-        color: '#3d4a45',
-        roughness: 0.5,
-        metalness: 0.4,
-      }),
-      (town.props.waste_basket ?? []).map(([x, z]): Put => [x, z, 0]),
-    )
     return {
-      meshes: [
-        structure,
-        many(tie.geometry(), paint, sleepers),
-        ballast,
-        plants,
-        bins,
-      ],
+      meshes: [structure, many(tie.geometry(), paint, sleepers), ballast],
       lamps: [
         ...(town.props.street_lamp ?? []).map(([x, z]): Put => [
           x,
@@ -498,6 +633,7 @@ export function Streetlife({ town }: { town: Town }) {
           away(town, [x, z]),
         ]),
       ],
+      bins: (town.props.waste_basket ?? []).map(([x, z]): Put => [x, z, 0]),
       benches: (town.props.bench ?? []).map(([x, z]): Put => [
         x,
         z,
@@ -514,7 +650,8 @@ export function Streetlife({ town }: { town: Town }) {
       <LampGlass />
       <Scatter name="bench" spots={benches} />
       <Scatter name="cafe-set" spots={CAFE_TABLES} />
-      <Scatter name="planter" spots={PLANTERS} />
+      <Planters spots={PLANTERS} />
+      <Bins spots={bins} />
     </>
   )
 }

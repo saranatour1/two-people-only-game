@@ -1,4 +1,4 @@
-import { Builder, tint } from './builder'
+import { Builder, tint } from './builder.ts'
 import type { Tint, Vec } from './builder'
 import type { Point } from './town'
 
@@ -47,11 +47,13 @@ export class Wall {
   readonly nz: number
   private readonly dx: number
   private readonly dz: number
-  constructor(
-    readonly from: Point,
-    readonly to: Point,
-    readonly base = 0,
-  ) {
+  readonly from: Point
+  readonly to: Point
+  readonly base: number
+  constructor(from: Point, to: Point, base = 0) {
+    this.from = from
+    this.to = to
+    this.base = base
     const dx = to[0] - from[0]
     const dz = to[1] - from[1]
     this.length = Math.hypot(dx, dz)
@@ -187,7 +189,7 @@ export type Opening = {
 const BEHIND_PANE = { room: 0.1, shop: 0.4, entry: 0.5, framed: 0.7 } as const
 
 export function pane(
-  parts: Parts,
+  parts: Pick<Parts, 'glass'>,
   wall: Wall,
   [s0, s1]: Span,
   [y0, y1]: Span,
@@ -205,7 +207,7 @@ export function pane(
 }
 
 export function shapedPane(
-  { glass }: Parts,
+  { glass }: Pick<Parts, 'glass'>,
   wall: Wall,
   points: ReadonlyArray<readonly [number, number]>,
   behind: keyof typeof BEHIND_PANE,

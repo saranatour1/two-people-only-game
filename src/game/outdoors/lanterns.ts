@@ -1,6 +1,6 @@
 import { tint } from './builder'
 import type { Vec } from './builder'
-import { LAMPS } from '../features/heidepark/layout'
+import { LAMPS, inPark } from '../features/heidepark/layout'
 import { hasShop } from './houses'
 import { WALKING_LIMITS } from './places'
 import type { Town } from './town'
@@ -21,12 +21,12 @@ export const shopLight = (town: Town): Array<ShopLight> =>
     shops.flatMap((index) => {
       const wall = new Wall(ring[index], ring[(index + 1) % ring.length])
       const [x, , z] = wall.at(wall.length / 2, 0)
-      const reached =
-        wall.length > 3 &&
+      const isInTown =
         x > WALKING_LIMITS.minX - 30 &&
         x < WALKING_LIMITS.maxX + 30 &&
         z > WALKING_LIMITS.minZ - 30 &&
         z < WALKING_LIMITS.maxZ + 30
+      const reached = wall.length > 3 && (isInTown || inPark({ x, z }))
       return reached ? [{ x, z, turn: wall.turn, width: wall.length }] : []
     }),
   )
