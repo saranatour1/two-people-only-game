@@ -206,6 +206,9 @@ importers:
       '@convex-dev/sharded-counter':
         specifier: 0.2.4
         version: 0.2.4(convex@1.52.0(react@19.3.1))
+      '@databuddy/sdk':
+        specifier: 3.12.28
+        version: 3.12.28(react@19.3.1)
       '@react-three/drei':
         specifier: 10.7.9
         version: 10.7.9(@react-three/fiber@9.8.2(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(three@0.188.0))(@types/react@19.3.4)(@types/three@0.188.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(three@0.188.0)
@@ -624,6 +627,21 @@ packages:
     peerDependencies:
       convex: ^1.43.0
       convex-helpers: ^0.1.94
+
+  '@databuddy/sdk@3.12.28':
+    resolution: {integrity: sha512-gywhQkfIn5WCA/P4lDMsm/T3hVPiFZiSy5oCk0Iiocc58MW6KtcZ+oQ3gbdaWnJAf7hp3t3YWEy7aUMWL5eGtw==}
+    hasBin: true
+    peerDependencies:
+      next: '>=13'
+      react: '>=18'
+      vue: '>=3.5'
+    peerDependenciesMeta:
+      next:
+        optional: true
+      react:
+        optional: true
+      vue:
+        optional: true
 
   '@daytona/analytics-api-client@0.242.0':
     resolution: {integrity: sha512-1Iq6Ct1bGZL1sun13z1DmXrGU/DKqUFCrKwAX8rpSdHcSsY4dQJOXJWghzk79ThdrSWIxQmyohwyFoMHP7puEg==}
@@ -4298,6 +4316,10 @@ snapshots:
       - react
       - typescript
       - zod
+
+  '@databuddy/sdk@3.12.28(react@19.3.1)':
+    optionalDependencies:
+      react: 19.3.1
 
   '@daytona/analytics-api-client@0.242.0(debug@4.4.3)':
     dependencies:
