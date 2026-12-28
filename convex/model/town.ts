@@ -2,9 +2,9 @@ import { getAuthUserId } from '@convex-dev/auth/server'
 import type { QueryCtx } from '../_generated/server'
 import { placesOf, stepsIn } from '../lib/coordinates'
 import { query } from '../lib/functions'
-import { getHousehold, residentsIn } from '../lib/household'
+import { playerTimesIn, residentsIn } from '../lib/household'
 import { litRooms } from '../lib/rooms'
-import { homeIdOf, lookOf, playerOf } from '../lib/users'
+import { homeIdOf, lookOf, playersIn } from '../lib/users'
 
 const INDOORS = [
   'visit',
@@ -38,33 +38,36 @@ const people = query({
   args: {},
   handler: async (ctx) => {
     const homes = await Promise.all(
-      (await homesPlaying(ctx)).map((id) =>
-        getHousehold(ctx, id, 'players', 'residents'),
-      ),
+      (await homesPlaying(ctx)).map(async (householdId) => {
+        const [residents, { players }] = await Promise.all([
+          playersIn(ctx, householdId),
+          playerTimesIn(ctx, householdId),
+        ])
+        return { householdId, residents, players }
+      }),
     )
     const found = await Promise.all(
-      homes
-        .filter((home) => home !== null)
-        .flatMap(({ _id: householdId, residents, players }) =>
-          residents.map(async (userId, resident) => {
-            const player = await playerOf(ctx, userId)
-            if (!player?.online) return null
+      homes.flatMap(({ householdId, residents, players }) =>
+        residents.map(
+          async ({ _id: userId, name, online, shift }, resident) => {
+            if (!online) return null
             const { deadUntil, hospitalUntil, jailUntil, downAt, asleepSince } =
               players?.[userId] ?? {}
             return {
               userId,
               householdId,
               resident,
-              name: player.name ?? 'Someone',
+              name: name ?? 'Someone',
               look: await lookOf(ctx, userId),
-              job: player.shift?.name ?? null,
+              job: shift?.name ?? null,
               deadUntil: deadUntil ?? null,
               hospitalUntil: hospitalUntil ?? null,
               jailUntil: jailUntil ?? null,
               isUp: !downAt && !asleepSince,
             }
-          }),
+          },
         ),
+      ),
     )
     return found.filter((one) => one !== null)
   },

@@ -13,7 +13,12 @@ type Changes = Record<string, unknown>
 type Reader = Pick<QueryCtx['db'], 'get' | 'query'>
 type Writer = MutationCtx['db']
 
-const CHANGE_WITHOUT_THE_HOME = ['bedtime', 'online', 'onlineCheck'] as const
+const CHANGE_WITHOUT_THE_HOME = [
+  'bedtime',
+  'here',
+  'online',
+  'onlineCheck',
+] as const
 const INDEXES = {
   activities: 'by_householdId_and_kind_and_userId',
   levels: 'by_householdId_and_name_and_userId',
@@ -80,6 +85,16 @@ const rowsOfPart = async (
   )
   return found.flat()
 }
+
+export const timesOfPart = async (
+  db: Reader,
+  householdId: HouseholdId,
+  name: PartName,
+): Promise<unknown> =>
+  partOf(
+    name,
+    await rowsBetween(db, 'activities', householdId, `${name}.`, `${name}/`),
+  )
 
 const isOf =
   (name: PartName) =>

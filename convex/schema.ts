@@ -64,6 +64,7 @@ export default defineSchema({
 
   activities: defineTable(
     v.union(
+      v.object({ ...ofResident, kind: v.literal('here') }),
       v.object({
         ...ofResident,
         kind: v.literal('online'),

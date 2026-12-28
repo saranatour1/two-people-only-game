@@ -24,9 +24,9 @@ import { BEGIN_MS } from '../lib/sleepwalk'
 import { onlineOf } from '../lib/online'
 import { addTrash } from './trash'
 import { homeView } from '../lib/homeView'
-import { playerOf, playersIn } from '../lib/users'
+import { homeIdOf, playerOf, playersIn } from '../lib/users'
 import type { User } from '../lib/users'
-import { getHousehold, patchHousehold } from '../lib/household'
+import { getHousehold, getParts, patchHousehold } from '../lib/household'
 import type { Spot } from '../lib/coordinates'
 import type { Household } from '../lib/household'
 import { without } from '../lib/select'
@@ -483,14 +483,8 @@ const meanwhile = query({
   args: { householdId: v.id('households') },
   handler: async (ctx, { householdId }) => {
     const userId = await getAuthUserId(ctx)
-    const home = await getHousehold(
-      ctx,
-      householdId,
-      'players',
-      'residents',
-      'sleep',
-    )
-    if (!userId || !home?.residents.includes(userId)) return []
+    if (!userId || (await homeIdOf(ctx, userId)) !== householdId) return []
+    const home = await getParts(ctx, householdId, 'players', 'sleep')
     const since = home.players?.[userId]?.asleepSince
     const last = home.sleep?.players?.[userId]?.slept
     const from = since ?? last?.from
