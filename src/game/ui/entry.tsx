@@ -10,6 +10,7 @@ import { useId, useState } from 'react'
 import type { ComponentProps, FormEvent, ReactNode } from 'react'
 import { SWAPS_ADS } from '../../../convex/lib/names'
 import { api, authApi } from '~/lib/api'
+import { track } from '../databuddy'
 import {
   canUsePasskeys,
   forgetPasskey,
@@ -137,8 +138,10 @@ export function SignIn({
     setError(null)
     onSubmit()
     const result = await (isNew ? signUp : signIn)({ username, password })
-    if (result.status === 'complete') rememberAccount()
-    else {
+    if (result.status === 'complete') {
+      rememberAccount()
+      if (isNew) track('signup_completed')
+    } else {
       if (result.userError.error === 'USERNAME_TAKEN') setIsNew(false)
       setError(describe(result.userError))
     }

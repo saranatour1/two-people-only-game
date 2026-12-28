@@ -5,6 +5,7 @@ import {
   Scripts,
   createRootRoute,
 } from '@tanstack/react-router'
+import { DATABUDDY, SKIP_REFUSALS } from '~/game/databuddy'
 import { PICK_LINE } from '~/game/loading'
 import { WAIT_FOR_FILES } from '~/game/missing-files'
 import { DRAW_LAST_PET } from '~/game/pet-drawn'
@@ -53,6 +54,7 @@ export const Route = createRootRoute({
       { rel: 'stylesheet', href: appCss },
       { rel: 'icon', type: 'image/svg+xml', href: '/favicon.svg' },
     ],
+    scripts: [DATABUDDY],
   }),
   component: RootDocument,
 })
@@ -62,6 +64,7 @@ function RootDocument() {
     <html lang="en" suppressHydrationWarning>
       <head>
         <ScriptOnce>{WAIT_FOR_FILES}</ScriptOnce>
+        <ScriptOnce>{SKIP_REFUSALS}</ScriptOnce>
         <HeadContent />
       </head>
       <body suppressHydrationWarning>
