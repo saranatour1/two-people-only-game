@@ -3,7 +3,10 @@
   "name": "two-people-only-game",
   "compatibility_date": "2026-12-22",
   "main": "./cloudflare/worker.ts",
-  "vars": { "CONVEX_URL": "https://cloud.two-people-only.online" },
+  "vars": {
+    "CONVEX_URL": "https://cloud.two-people-only.online",
+    "DATABUDDY_WEBSITE_ID": "9107e695-5ed4-4b92-9bb1-8698dd21b269",
+  },
   "durable_objects": {
     "bindings": [{ "name": "TOGETHER", "class_name": "Together" }],
   },
@@ -11,7 +14,9 @@
   "assets": {
     "directory": "./dist/client",
     "binding": "ASSETS",
-    "run_worker_first": ["/join/*"],
+    // The pages that AI crawlers read, so that the worker can count them.
+    // Every request to these uses up the plan's Worker requests.
+    "run_worker_first": ["/", "/join/*", "/*.md", "/*.txt"],
     // The worker answers instead. Otherwise a file that is missing during a
     // deploy gets the start page, and browsers keep that for a year.
     "not_found_handling": "none",
