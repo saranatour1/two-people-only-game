@@ -37,7 +37,12 @@ import {
 import type { Written } from '../lib/posts'
 import { homeIdOf, userOf, usersIn } from '../lib/users'
 import { setVote, voteBy } from '../lib/votes'
-import { getHousehold, patchHousehold, playerPatcher } from '../lib/household'
+import {
+  getHousehold,
+  getParts,
+  patchHousehold,
+  playerPatcher,
+} from '../lib/household'
 
 const MINUTE = 60_000
 const TOWN_ANSWERS_AFTER_MS = [
@@ -57,10 +62,9 @@ const patchForum = playerPatcher('forum')
 
 async function readerOf(ctx: QueryCtx, householdId: Id<'households'>) {
   const userId = await getAuthUserId(ctx)
-  const home = await getHousehold(ctx, householdId, 'forum')
-  if (!userId || !home || (await homeIdOf(ctx, userId)) !== householdId)
-    return null
-  return { userId, forum: home.forum?.players?.[userId] ?? {} }
+  if (!userId || (await homeIdOf(ctx, userId)) !== householdId) return null
+  const { forum } = await getParts(ctx, householdId, 'forum')
+  return { userId, forum: forum?.players?.[userId] ?? {} }
 }
 
 async function requireWriter(ctx: MutationCtx) {

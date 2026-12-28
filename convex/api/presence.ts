@@ -1,3 +1,3 @@
 import { presenceApi } from '../model/presence'
 
-export const { checkIn } = presenceApi
+export const { checkIn, onlineUntil } = presenceApi

@@ -11,6 +11,14 @@ export const onlineRow = (ctx: QueryCtx, who: Resident) =>
 const checkRow = (ctx: QueryCtx, who: Resident) =>
   activityOf(ctx, 'onlineCheck', who)
 
+const hereRow = (ctx: QueryCtx, who: Resident) => activityOf(ctx, 'here', who)
+
+export const isPresent = async (
+  ctx: QueryCtx,
+  who: Resident,
+): Promise<boolean> =>
+  Boolean((await hereRow(ctx, who)) ?? (await onlineRow(ctx, who)))
+
 export async function onlineOf(
   ctx: QueryCtx,
   who: Resident,
@@ -46,6 +54,9 @@ export async function storeOnline(
 ): Promise<void> {
   await store(ctx, who, 'online', endsAt)
   await store(ctx, who, 'onlineCheck', nextCheckAt)
+  if (await hereRow(ctx, who)) return
+  const { householdId, userId } = who
+  await ctx.db.insert('activities', { householdId, userId, kind: 'here' })
 }
 
 export async function stayUntil(
@@ -64,7 +75,11 @@ export async function endOnline(
   ctx: MutationCtx,
   who: Resident,
 ): Promise<void> {
-  const rows = [await onlineRow(ctx, who), await checkRow(ctx, who)]
+  const rows = [
+    await hereRow(ctx, who),
+    await onlineRow(ctx, who),
+    await checkRow(ctx, who),
+  ]
   for (const row of rows) if (row) await ctx.db.delete('activities', row._id)
 }
 

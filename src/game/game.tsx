@@ -280,11 +280,12 @@ export function Game() {
   }, [homeId, working, inJail])
 
   const partner = home?.house.players.find((one) => one._id !== home.me._id)
+  const onlineUntil = useQuery(api.presence.onlineUntil, liveHome ? {} : 'skip')
   const { partnerSpot, partnerNow, setAudience } = usePresence(
     liveHome?.house._id,
     place,
     carrying,
-    home?.me.onlineUntil ?? null,
+    onlineUntil ?? null,
     partner?.online ?? false,
   )
   const visits = useHome(
