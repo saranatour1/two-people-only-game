@@ -14,7 +14,7 @@ export const clockValidator = v.object({
 })
 export type Clock = Infer<typeof clockValidator>
 
-export const FASTER_ASLEEP = 120
+export const FASTER_ASLEEP = 40
 
 export const gainedSince = (
   clock: Clock | undefined | null,

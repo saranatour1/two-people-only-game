@@ -176,7 +176,7 @@ test('every place in town is a different one, and near means a few steps', () =>
 
 test('a sleep that ran fast counts in days, and rests faster too', () => {
   const clock = { racesSince: now + MINUTE }
-  const until = now + 4 * MINUTE
+  const until = now + 10 * MINUTE
   const skippedMs = skippedAsleep({}, now, clock, until)
   const slept = { from: now, to: until }
   assert.equal(lastSleepLasted({ slept, skippedMs }), 3 * GAME_DAY + MINUTE)
@@ -187,4 +187,12 @@ test('a sleep that ran fast counts in days, and rests faster too', () => {
   const halfMinute = skippedAsleep({}, now, { racesSince: now }, now + 30_000)
   assert.equal(energyLevel(empty, now, now + 30_000), 5)
   assert.equal(energyLevel(empty, now, now + 30_000, halfMinute), 50)
+})
+
+test('a full rest takes a minute, and a night of eight hours', () => {
+  const until = now + MINUTE
+  const skippedMs = skippedAsleep({}, now, { racesSince: now }, until)
+  const slept = { from: now, to: until }
+  assert.equal(energyLevel({ level: 0, at: now }, now, until, skippedMs), 100)
+  assert.equal(lastSleepLasted({ slept, skippedMs }), 8 * GAME_HOUR)
 })

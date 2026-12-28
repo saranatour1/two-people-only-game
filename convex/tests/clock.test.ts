@@ -50,11 +50,11 @@ test('changing the clock changes no level', () => {
   assert.equal(broughtCloser(now + 12 * MINUTE, now, 12), now + MINUTE)
 })
 
-test('while everybody sleeps a day at home passes in a minute', () => {
+test('while everybody sleeps a day at home passes in three minutes', () => {
   const clock = { aheadMs: 2 * GAME_DAY, racesSince: 1_000 }
   assert.equal(homeTime(undefined, 500), 500)
   assert.equal(homeTime(clock, 1_000), 1_000 + 2 * GAME_DAY)
-  assert.equal(homeTime(clock, 1_000 + MINUTE), 1_000 + 3 * GAME_DAY)
+  assert.equal(homeTime(clock, 1_000 + 3 * MINUTE), 1_000 + 3 * GAME_DAY)
 })
 
 test('the clock at home never jumps when everybody wakes up', () => {
