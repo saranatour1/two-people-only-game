@@ -68,6 +68,7 @@ const invite = query({
     if (!household.joinCodeExpiresAt) return { status: 'expired' as const }
     return {
       status: 'open' as const,
+      expiresAt: household.joinCodeExpiresAt,
       petName: household.petName,
       look: findPetLook(household.look).id,
       hostName: players[0]?.name ?? 'Someone',
@@ -109,19 +110,6 @@ const renewCode = mutation({
     if (players.length >= MAX_PLAYERS)
       throw new ConvexError('Two people already live here.')
     await patchHousehold(ctx, household, await freshJoinCode(ctx))
-    return null
-  },
-})
-
-export const expireCode = internalMutation({
-  args: { joinCode: v.string() },
-  returns: v.null(),
-  handler: async (ctx, { joinCode }) => {
-    const household = await findByCode(ctx, joinCode)
-    if (household)
-      await patchHousehold(ctx, household, {
-        joinCodeExpiresAt: undefined,
-      })
     return null
   },
 })

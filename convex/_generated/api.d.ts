@@ -73,6 +73,7 @@ import type * as lib_account from "../lib/account.js";
 import type * as lib_activities from "../lib/activities.js";
 import type * as lib_afterAction from "../lib/afterAction.js";
 import type * as lib_air from "../lib/air.js";
+import type * as lib_alarms from "../lib/alarms.js";
 import type * as lib_anger from "../lib/anger.js";
 import type * as lib_arrivals from "../lib/arrivals.js";
 import type * as lib_arrived from "../lib/arrived.js";
@@ -415,6 +416,7 @@ declare const fullApi: ApiFromModules<{
   "lib/activities": typeof lib_activities;
   "lib/afterAction": typeof lib_afterAction;
   "lib/air": typeof lib_air;
+  "lib/alarms": typeof lib_alarms;
   "lib/anger": typeof lib_anger;
   "lib/arrivals": typeof lib_arrivals;
   "lib/arrived": typeof lib_arrived;

@@ -2,6 +2,7 @@ import { components, internal } from '../_generated/api'
 import type { Id } from '../_generated/dataModel'
 import type { MutationCtx, QueryCtx } from '../_generated/server'
 import { RANKING_WRITE_QUEUE, wastedRanking } from '../model/stats'
+import { callOffAlarms } from './alarms'
 import { FLATS_PER_BUILDING } from './catalog'
 import { endSearch, keepApart } from './flatmates'
 import { noteChange } from './changes'
@@ -48,13 +49,6 @@ async function unusedJoinCode(ctx: MutationCtx): Promise<string> {
 export async function freshJoinCode(ctx: MutationCtx) {
   const joinCode = await unusedJoinCode(ctx)
   const joinCodeExpiresAt = Date.now() + JOIN_CODE_LASTS_MS
-  await ctx.scheduler.runAt(
-    joinCodeExpiresAt,
-    internal.model.households.expireCode,
-    {
-      joinCode,
-    },
-  )
   return { joinCode, joinCodeExpiresAt }
 }
 
@@ -187,6 +181,8 @@ export async function moveOut(
   })
   await forgetSpot(ctx, user._id)
   const staying = await playersIn(ctx, household._id)
+  if (!staying.some((player) => player.online))
+    await callOffAlarms(ctx, household._id)
   if (staying.length === 0) {
     await sendAllOut(ctx, household)
     await wastedRanking.deleteIfExists(ctx, household, RANKING_WRITE_QUEUE)

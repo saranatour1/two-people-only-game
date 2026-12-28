@@ -42,9 +42,10 @@ import { TOLD_ON_NOTE } from '../lib/witnesses'
 import type { Crime, Visit } from '../lib/police'
 import { offend, patchPlayer, sendToJail } from '../lib/players'
 import { leaveUpsetPetAlone } from './care'
+import { catchUpOnEvent } from './events'
 import { ringBell } from './neighbours'
 import { complainAboutMusic } from './trouble'
-import { onlineOf } from '../lib/online'
+import { onlineRow } from '../lib/online'
 import { homeView } from '../lib/homeView'
 import { playerOf, playerWithSpot, usersIn } from '../lib/users'
 import {
@@ -193,7 +194,7 @@ export const giveUp = internalMutation({
     const visit = household?.police?.visit
     if (!household || visit?.at !== at) return null
     const suspect = await playerOf(ctx, visit.suspect)
-    const online = await onlineOf(ctx, { userId: visit.suspect, householdId })
+    const online = await onlineRow(ctx, { userId: visit.suspect, householdId })
     const leftAt = (online?.endsAt ?? 0) - CHECK_IN_LASTS_MS.closed
     const { state } = suspect
       ? doingOf(suspect, household, Date.now())
@@ -621,6 +622,7 @@ const bail = mutation({
       wallet: wallet - price,
     }))
     await patchPlayer(ctx, partner._id, { jailUntil: undefined })
+    await catchUpOnEvent(ctx, household._id)
     await tell(
       ctx,
       { userId: partner._id, householdId: household._id },

@@ -14,6 +14,7 @@ type Reader = Pick<QueryCtx['db'], 'get' | 'query'>
 type Writer = MutationCtx['db']
 
 const CHANGE_WITHOUT_THE_HOME = [
+  'alarm',
   'bedtime',
   'here',
   'online',

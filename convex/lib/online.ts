@@ -1,15 +1,11 @@
 import { internal } from '../_generated/api'
 import type { MutationCtx, QueryCtx } from '../_generated/server'
 import { activityOf } from './activities'
+import { callOff } from './alarms'
 import type { Resident } from './features'
-
-type Online = { endsAt: number; nextCheckAt: number }
 
 export const onlineRow = (ctx: QueryCtx, who: Resident) =>
   activityOf(ctx, 'online', who)
-
-const checkRow = (ctx: QueryCtx, who: Resident) =>
-  activityOf(ctx, 'onlineCheck', who)
 
 const hereRow = (ctx: QueryCtx, who: Resident) => activityOf(ctx, 'here', who)
 
@@ -19,78 +15,36 @@ export const isPresent = async (
 ): Promise<boolean> =>
   Boolean((await hereRow(ctx, who)) ?? (await onlineRow(ctx, who)))
 
-export async function onlineOf(
-  ctx: QueryCtx,
-  who: Resident,
-): Promise<Online | null> {
-  const [row, check] = await Promise.all([
-    onlineRow(ctx, who),
-    checkRow(ctx, who),
-  ])
-  if (!row) return null
-  const nextCheckAt = check?.endsAt ?? row.endsAt
-  return { endsAt: row.endsAt, nextCheckAt }
-}
-
-async function store(
-  ctx: MutationCtx,
-  who: Resident,
-  kind: 'online' | 'onlineCheck',
-  endsAt: number,
-): Promise<void> {
-  const row = await activityOf(ctx, kind, who)
-  if (row?.endsAt === endsAt) return
-  if (row) await ctx.db.patch('activities', row._id, { endsAt })
-  else {
-    const { householdId, userId } = who
-    await ctx.db.insert('activities', { householdId, userId, kind, endsAt })
-  }
-}
-
-export async function storeOnline(
-  ctx: MutationCtx,
-  who: Resident,
-  { endsAt, nextCheckAt }: Online,
-): Promise<void> {
-  await store(ctx, who, 'online', endsAt)
-  await store(ctx, who, 'onlineCheck', nextCheckAt)
-  if (await hereRow(ctx, who)) return
-  const { householdId, userId } = who
-  await ctx.db.insert('activities', { householdId, userId, kind: 'here' })
-}
-
 export async function stayUntil(
   ctx: MutationCtx,
-  who: Resident,
-  at: number,
+  { userId, householdId }: Resident,
+  endsAt: number,
 ): Promise<void> {
-  await storeOnline(ctx, who, { endsAt: at, nextCheckAt: at })
-  await ctx.scheduler.runAt(at, internal.model.presence.checkOut, {
-    userId: who.userId,
-    at,
-  })
+  const who = { userId, householdId }
+  const row = await onlineRow(ctx, who)
+  await callOff(ctx, row)
+  const job = await ctx.scheduler.runAt(
+    endsAt,
+    internal.model.presence.checkOut,
+    { userId, at: endsAt },
+  )
+  if (row) await ctx.db.patch('activities', row._id, { endsAt, job })
+  else
+    await ctx.db.insert('activities', { ...who, kind: 'online', endsAt, job })
+  if (!(await hereRow(ctx, who)))
+    await ctx.db.insert('activities', { ...who, kind: 'here' })
 }
 
 export async function endOnline(
   ctx: MutationCtx,
   who: Resident,
 ): Promise<void> {
+  const online = await onlineRow(ctx, who)
+  await callOff(ctx, online)
   const rows = [
+    online,
     await hereRow(ctx, who),
-    await onlineRow(ctx, who),
-    await checkRow(ctx, who),
+    await activityOf(ctx, 'onlineCheck', who),
   ]
   for (const row of rows) if (row) await ctx.db.delete('activities', row._id)
-}
-
-export async function extendVisit(
-  ctx: MutationCtx,
-  who: Resident,
-  endsAt: number,
-): Promise<boolean> {
-  const online = await onlineOf(ctx, who)
-  const now = Date.now()
-  if (!online || online.endsAt <= now || online.nextCheckAt <= now) return false
-  await store(ctx, who, 'online', endsAt)
-  return true
 }

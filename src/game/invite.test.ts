@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { existsSync } from 'node:fs'
 import { test } from 'node:test'
 import { PET_LOOKS } from '../../convex/lib/petLooks.ts'
-import { codeFrom, stopsWorking } from './invite.ts'
+import { codeFrom, inviteAt, stopsWorking } from './invite.ts'
 
 const MINUTE = 60_000
 
@@ -19,6 +19,20 @@ test('says how long an invite still works', () => {
   assert.equal(stopsWorking(90 * MINUTE, 0), 'It stops working in 90 minutes')
   assert.equal(stopsWorking(59.5 * MINUTE, 0), 'It stops working in 59 minutes')
   assert.equal(stopsWorking(1, 0), 'It stops working in 1 minute')
+})
+
+test('an invite that was open closes when its time is up', () => {
+  const open = {
+    status: 'open',
+    expiresAt: 5,
+    petName: 'Biscuit',
+    hostName: 'Anna',
+    look: 'tabby',
+  } as const
+  assert.equal(inviteAt(open, 4), open)
+  assert.deepEqual(inviteAt(open, 5), { status: 'expired' })
+  assert.deepEqual(inviteAt({ status: 'full' }, 5), { status: 'full' })
+  assert.equal(inviteAt(undefined, 5), undefined)
 })
 
 test('finds the code in links of today and of before, and alone', () => {
