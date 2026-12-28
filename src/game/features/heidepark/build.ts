@@ -22,6 +22,7 @@ import {
   BOOTHS,
   COASTER,
   FENCES,
+  FOUNTAINS,
   GATE,
   ISLAND,
   LAKES,
@@ -304,6 +305,7 @@ function banks(line: Points, half: number) {
   return { left: sides.map(([a]) => a), right: sides.map(([, b]) => b) }
 }
 
+const FOUNTAIN_WATER_M = 0.42
 export function water() {
   const flat = (ring: Points) => ring.map(([x, z]) => new Vector2(x, -z))
   const pieces = LAKES.map((shore, index) => {
@@ -311,6 +313,12 @@ export function water() {
     if (index === 2) shape.holes.push(new Shape(flat(near(ISLAND))))
     return new ShapeGeometry(shape).rotateX(-Math.PI / 2)
   })
+  for (const { x, z, r } of FOUNTAINS.map(closer))
+    pieces.push(
+      new ShapeGeometry(new Shape().absarc(x, -z, r - 0.34, 0, Math.PI * 2))
+        .rotateX(-Math.PI / 2)
+        .translate(0, FOUNTAIN_WATER_M, 0),
+    )
   const { left, right } = banks(near(RAPIDS.line), RAPIDS.half)
   left.forEach((from, index) => {
     const next = (index + 1) % left.length

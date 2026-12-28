@@ -894,4 +894,13 @@ function heath() {
   }
   return patches
 }
-export const HEATHER = heath()
+export type Patch = At & { r: number; hollow?: number }
+export const HEATHER: ReadonlyArray<Patch> = [
+  ...heath(),
+  ...FOUNTAINS.map(({ x, z, r }) => ({
+    x,
+    z,
+    r: r + 0.5,
+    hollow: r + 0.04,
+  })),
+]

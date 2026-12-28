@@ -464,21 +464,24 @@ function greenery(planters: ReadonlyArray<Put>) {
   return leaves.geometry()
 }
 
+type Patch = { x: number; z: number; r: number; hollow?: number }
 const SPRIGS_PER_M2 = 85
 const HEATHER = {
   stem: tint('#4a5a2c'),
-  blooms: ['#b65cc0', '#9a4aa8', '#d08ad0', '#c56fb4', '#7f8f45'].map((hex) =>
+  blooms: ['#b9609f', '#a35592', '#cf8fb8', '#94508a', '#7f8f45'].map((hex) =>
     tint(hex),
   ),
 }
-function heather(patches: ReadonlyArray<{ x: number; z: number; r: number }>) {
+function heather(patches: ReadonlyArray<Patch>) {
   const position: Array<number> = []
   const color: Array<number> = []
-  for (const { x, z, r } of patches)
-    for (let i = 0; i < SPRIGS_PER_M2 * r * r * Math.PI; i++) {
+  for (const { x, z, r, hollow = 0 } of patches) {
+    const inner = (hollow / r) ** 2
+    const count = SPRIGS_PER_M2 * r * r * Math.PI * (1 - inner)
+    for (let i = 0; i < count; i++) {
       const dice = (salt: number) => chance(x + z, i, salt)
-      const far = Math.sqrt(dice(1))
-      const edge = 1 + 0.18 * Math.sin(dice(2) * 6.28 * 3 + x)
+      const far = Math.sqrt(inner + (1 - inner) * dice(1))
+      const edge = 1 + (hollow ? 0 : 0.18) * Math.sin(dice(2) * 6.28 * 3 + x)
       const way = dice(2) * 6.28
       const [px, pz] = [
         x + Math.sin(way) * far * r * edge,
@@ -498,6 +501,7 @@ function heather(patches: ReadonlyArray<{ x: number; z: number; r: number }>) {
       )
       color.push(...stem, ...shade(bloom, 0.75), ...bloom)
     }
+  }
   const geometry = new BufferGeometry()
   geometry.setAttribute('position', new Float32BufferAttribute(position, 3))
   geometry.setAttribute('color', new Float32BufferAttribute(color, 3))
@@ -531,11 +535,7 @@ function useLeaves(make: () => BufferGeometry) {
   )
 }
 
-export function Heather({
-  patches,
-}: {
-  patches: ReadonlyArray<{ x: number; z: number; r: number }>
-}) {
+export function Heather({ patches }: { patches: ReadonlyArray<Patch> }) {
   const plants = useMemo(
     () =>
       many(

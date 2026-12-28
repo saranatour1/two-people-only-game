@@ -75,6 +75,10 @@ function onTime(id: string): Body {
 }
 
 export const bodyOf = (id: string): Body => bodies.get(id) ?? onTime(id)
+export function seatNow(id: string) {
+  const seat = bodyOf(id).rides ? placeIn('park', id, rideTime() / 1000) : null
+  return seat?.rides ? seat : null
+}
 
 const CATCHES_UP_PER_S = 0.5
 const NOWHERE_ELSE = {

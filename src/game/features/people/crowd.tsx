@@ -22,7 +22,7 @@ import { Bubble } from './bubble'
 import { MAD_SKIN, STEAM_OVER, Steam } from './cookies'
 import type { EGG_SPOTS } from './eggs'
 import { useGesture } from './gesture'
-import { bodyOf, catchUp, liveOn } from './folk'
+import { bodyOf, catchUp, liveOn, seatNow } from './folk'
 import type { Speech } from './folk'
 import { WINDOW } from './grandma'
 import type { HerDay } from './grandma'
@@ -272,8 +272,17 @@ function Somebody({
       <Person
         look={look}
         motion={() => {
-          const { speed, facing, floor, rides: lean } = bodyOf(id)
-          const { x, z } = shown.current ?? bodyOf(id)
+          const seat = seatNow(id)
+          const {
+            speed,
+            facing,
+            floor,
+            rides: lean,
+          } = {
+            ...bodyOf(id),
+            ...(seat && { ...seat, facing: seat.turn }),
+          }
+          const { x, z } = seat ?? shown.current ?? bodyOf(id)
           return {
             x,
             z,

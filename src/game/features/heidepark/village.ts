@@ -17,8 +17,7 @@ import type { Parts } from './parts'
 import { BALLOONS, BUNTING_POLES, RIDE_SIGNS, signPosts } from './solid.ts'
 import { GRAIN } from './steel.ts'
 
-const { oak, pale, white, cream, iron, red, gold, teal, heather, leaf, sand } =
-  PAINT
+const { oak, pale, white, cream, iron, red, gold, teal, heather, sand } = PAINT
 const near = <T extends { x: number; z: number }>(at: T) => ({
   ...at,
   x: at.x - MIDDLE.x,
@@ -225,15 +224,8 @@ export function fishingDecks({ wood, plain }: Parts, has: Has) {
   }
 }
 
-const BLOOMS = [
-  heather,
-  tint('#a85f9d'),
-  tint('#c78abf'),
-  tint('#e6d3e4'),
-  gold,
-]
 export function fountains(parts: Parts) {
-  const { stone, plain } = parts
+  const { stone } = parts
   FOUNTAINS.map(near).forEach(({ x, z, r }, index) => {
     turned(
       stone,
@@ -252,7 +244,6 @@ export function fountains(parts: Parts) {
     stone.pipe([x, 0.55, z], [x, 0.2, z], r - 0.35, shade(sand, 0.8), {
       sides: 18,
     })
-    ring(plain, [x, 0.42, z], true, 0, r - 0.34, tint('#4f8fa3'), 18)
     const tiers = index ? [1.25, 0.75] : [1]
     let y = 0.3
     for (const wide of tiers) {
@@ -273,29 +264,6 @@ export function fountains(parts: Parts) {
         14,
       )
       y += 1
-    }
-    for (let i = 0; i < 16; i++) {
-      const angle = (i / 16) * Math.PI * 2
-      const at = [
-        x + Math.sin(angle) * (r + 0.35),
-        z + Math.cos(angle) * (r + 0.35),
-      ]
-      ball(
-        plain,
-        [at[0], 0.06, at[1]],
-        [0.24, 0.2, 0.24],
-        shade(leaf, 0.9),
-        5,
-        3,
-      )
-      ball(
-        plain,
-        [at[0], 0.24, at[1]],
-        [0.17, 0.1, 0.17],
-        BLOOMS[i % BLOOMS.length],
-        5,
-        3,
-      )
     }
   })
 }
