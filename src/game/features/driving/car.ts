@@ -38,13 +38,23 @@ const partnerDrives = () => {
 export type Body = { steer: number; sway: Sway }
 export const newBody = (): Body => ({ steer: 0, sway: newSway() })
 const body = newBody()
-export type Car = Parking & { speed: number; steer?: number; body: Body }
+export type Car = Parking & {
+  speed: number
+  steer?: number
+  brakes?: boolean
+  honks?: number
+  body: Body
+}
 
 export function carNow(): Car {
   if (mover.doing?.id !== 'drive')
-    return { ...seen.at(frameTime(), partnerDrives), body }
-  const { x, z, turn, speed, steer } = own
-  return { x, z, turn, speed, steer, body }
+    return {
+      ...seen.at(frameTime(), partnerDrives),
+      honks: partnerDrives()?.gesture?.count,
+      body,
+    }
+  const { x, z, turn, speed, steer, brakes } = own
+  return { x, z, turn, speed, steer, brakes, body }
 }
 
 const others = new Map<
@@ -57,7 +67,13 @@ const seenAt = ({ one, seen }: Other) =>
 const flatOf = (neighbour: string) => neighbour.split('-')[0]
 export function carOf(neighbour: string): Car {
   const car = others.get(flatOf(neighbour))
-  return car ? { ...seenAt(car), body: car.body } : carNow()
+  if (!car) return carNow()
+  const { gesture } = car.one.live?.() ?? car.one.spot
+  return {
+    ...seenAt(car),
+    honks: gesture?.id === 'drive' ? gesture.count : undefined,
+    body: car.body,
+  }
 }
 
 export function followOthers(

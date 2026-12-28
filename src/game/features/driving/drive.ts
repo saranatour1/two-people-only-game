@@ -1,8 +1,8 @@
 import type { Parking as Pose } from '../../../../convex/lib/driving'
 import { HALF_CAR } from '../../outdoors/obstacles.ts'
 
-export type Moving = Pose & { speed: number; steer: number }
-export type Hands = { gas: number; wheel: number }
+export type Moving = Pose & { speed: number; steer: number; brakes?: boolean }
+export type Hands = { gas: number; wheel: number; brake?: boolean }
 
 export const AXLES = { front: 1.32, back: -1.28 }
 export const WHEEL = 0.32
@@ -87,7 +87,7 @@ function rolled(car: Moving, metres: number): Pose {
 
 export function drive(
   car: Moving,
-  { gas, wheel }: Hands,
+  { gas, wheel, brake = false }: Hands,
   {
     limit,
     stop,
@@ -104,7 +104,8 @@ export function drive(
   car.steer += (wheel * lock - car.steer) * (1 - Math.exp(-grip * seconds))
   const { speed } = car
   const against = gas * speed < 0
-  if (stop || against) car.speed = towards(speed, 0, BRAKES * seconds)
+  car.brakes = stop || against || brake
+  if (car.brakes) car.speed = towards(speed, 0, BRAKES * seconds)
   else if (gas > 0)
     car.speed = towards(
       speed,

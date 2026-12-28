@@ -114,11 +114,16 @@ export function TouchControls({
                   {...{ house, carrying, inHand, onPutBack }}
                 />
               )}
-              {tricks && !offer ? (
-                <Tricks tricks={tricks} />
-              ) : (
-                <Use offer={offer} />
+              {tricks && (
+                <Tricks
+                  tricks={
+                    offer
+                      ? tricks.filter(({ isAlwaysShown }) => isAlwaysShown)
+                      : tricks
+                  }
+                />
               )}
+              {(offer || !tricks) && <Use offer={offer} />}
             </div>
           </>
         )}
@@ -238,16 +243,35 @@ function Use({ offer }: { offer: Offered | null }) {
   )
 }
 
+/** Listens on the window, because the button may be gone before the finger lifts. */
+function holdWith(finger: number, hold: (isDown: boolean) => void) {
+  const letGo = ({ pointerId }: PointerEvent) => {
+    if (pointerId !== finger) return
+    window.removeEventListener('pointerup', letGo)
+    window.removeEventListener('pointercancel', letGo)
+    hold(false)
+  }
+  window.addEventListener('pointerup', letGo)
+  window.addEventListener('pointercancel', letGo)
+  hold(true)
+}
+
 function Tricks({ tricks }: { tricks: NonNullable<Additions['tricks']> }) {
   return (
-    <div role="group" aria-label="Tricks" className="grid grid-cols-2 gap-3">
-      {tricks.map(({ id, label, run }) => (
+    <div
+      role="group"
+      aria-label="While you ride"
+      className="grid grid-cols-2 gap-3 empty:hidden has-only:grid-cols-1"
+    >
+      {tricks.map(({ id, label, ...does }) => (
         <button
           key={id}
           type="button"
           data-over-map
-          onPointerDown={run}
-          onClick={({ detail }) => detail === 0 && run()}
+          onPointerDown={({ pointerId }) =>
+            'run' in does ? does.run() : holdWith(pointerId, does.hold)
+          }
+          onClick={({ detail }) => detail === 0 && 'run' in does && does.run()}
           className={cn(
             'press grid size-16 touch-none place-items-center rounded-full bg-accent text-sm leading-tight font-black text-accent-foreground',
             focusRing,

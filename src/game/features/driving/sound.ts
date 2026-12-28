@@ -14,6 +14,7 @@ const LOOP_BLEND = { from: 44, to: 62 }
 const KEY_TURNS_AFTER_S = 0.75
 const RUNS = 1.9
 const CLUTCH_DOWN_S = 0.22
+const SQUEALS = { from: 6, full: 13, pitch: 1250, narrow: 14 }
 
 function build() {
   const audio = openAudio()
@@ -42,6 +43,11 @@ function build() {
   const revs = loop(ENGINE_LOOPS.revs)
   if (!idle || !revs) return null
   for (const { source } of [idle, revs]) source.start()
+  const rubber = audio.createBiquadFilter()
+  rubber.type = 'bandpass'
+  rubber.frequency.value = SQUEALS.pitch
+  rubber.Q.value = SQUEALS.narrow
+  rubber.connect(out)
   return {
     audio,
     out: out.gain,
@@ -49,6 +55,7 @@ function build() {
     idle,
     revs,
     tyres: noise({ audio, into: out }, 'bandpass', 620),
+    squeal: noise({ audio, into: rubber }, 'bandpass', SQUEALS.pitch),
   }
 }
 let engine: ReturnType<typeof build> | undefined
@@ -57,11 +64,11 @@ const was = { volume: 0, speed: 0, at: 0, gear: 0, gas: 0 }
 let clutch = 0
 let started = 0
 
-export function hum(speed: number, volume: number) {
+export function hum(speed: number, volume: number, brakes: boolean) {
   if (volume < 0.001 && was.volume < 0.001) return
   engine ??= build()
   if (!engine) return
-  const { audio, out, muffler, idle, revs, tyres } = engine
+  const { audio, out, muffler, idle, revs, tyres, squeal } = engine
   const now = audio.currentTime
 
   if (was.volume === 0 && volume > 0.3 && speed < 0.5) {
@@ -98,6 +105,12 @@ export function hum(speed: number, volume: number) {
   revs.loudness.setTargetAtTime(Math.sin((share * Math.PI) / 2), now, 0.07)
   muffler.setTargetAtTime(900 + turns * 14 + pulls * 3200, now, 0.09)
   tyres.setTargetAtTime(0.5 * Math.min(1, speed / 14) ** 1.5, now, 0.15)
+  const skids = (speed - SQUEALS.from) / (SQUEALS.full - SQUEALS.from)
+  squeal.setTargetAtTime(
+    brakes ? 9 * Math.min(1, Math.max(0, skids)) : 0,
+    now,
+    0.05,
+  )
 
   const strong = (0.5 + 0.5 * pulls + 0.15 * share) * (now < clutch ? 0.45 : 1)
   out.cancelScheduledValues(now)
@@ -112,3 +125,18 @@ export function hum(speed: number, volume: number) {
 export const bump = (hard: number) =>
   play(crunch, { volume: Math.min(1, 0.2 + hard * 0.08) })
 export const door = () => play('car-door', { volume: 0.6 })
+export const honk = (volume = 1) => play(horn, { volume: 0.3 * volume })
+
+const HORN = { long: 0.42, pitches: [392, 494] }
+function horn(rate: number) {
+  const samples = new Float32Array(Math.ceil(rate * HORN.long))
+  for (let i = 0; i < samples.length; i++) {
+    const at = i / rate
+    const loud = Math.min(1, at / 0.012, (HORN.long - at) / 0.05)
+    for (const pitch of HORN.pitches)
+      for (let part = 1; part <= 6; part++)
+        samples[i] +=
+          (Math.sin(2 * Math.PI * pitch * part * at) * loud * 0.35) / part
+  }
+  return samples
+}

@@ -15,9 +15,11 @@ import { HEADLIGHTS, lampShapes } from './shape'
 
 const WARM = '#ffe2ad'
 const HEADLIGHTS_REACH_M = 34
+const BACK_LIGHT = { night: 0.35, brakes: 1.4 }
 
-const glass = (emissive: string) =>
+const glass = (emissive: string, toneMapped = true) =>
   new MeshStandardMaterial({
+    toneMapped,
     vertexColors: true,
     roughness: 0.3,
     emissive,
@@ -59,13 +61,15 @@ let shapes: ReturnType<typeof lampShapes> | undefined
 export function Lights({
   driven,
   shines,
+  brakes,
 }: {
   driven: boolean
   shines: boolean
+  brakes: () => boolean
 }) {
   const { front, back } = useMemo(() => (shapes ??= lampShapes()), [])
   const made = useMemo(
-    () => ({ front: glass(WARM), back: glass('#ff1c10'), beam: beam() }),
+    () => ({ front: glass(WARM), back: glass('#ff1c10', false), beam: beam() }),
     [],
   )
   useEffect(
@@ -77,7 +81,9 @@ export function Lights({
   useFrame(() => {
     const on = driven ? MathUtils.smoothstep(night.value, 0.15, 0.5) : 0
     made.front.emissiveIntensity = on * 3
-    made.back.emissiveIntensity = on * 1.4
+    made.back.emissiveIntensity = brakes()
+      ? BACK_LIGHT.brakes
+      : on * BACK_LIGHT.night
     made.beam.uniforms.on.value = on
     made.beam.visible = on > 0
     if (spot.current) spot.current.intensity = on * 22
